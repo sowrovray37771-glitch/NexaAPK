@@ -2642,286 +2642,181 @@ def _ordered_dict_entries(word_dict, lang_code):
     return ordered
 
 
-def _find_word_button(activity, slot, total_slots, word_dict, lang_code):
-    """Find any visible button/link matching any word in word_dict (RegExp-free, safe escaping)."""
-    entries_json = json.dumps(_ordered_dict_entries(word_dict, lang_code), ensure_ascii=False)
-    js = f"""
-    const entries = {entries_json};
-    function norm(s) {{
+def _js_safe_helpers():
+    return """
+    function norm(s) {
         return String(s || '')
-            .replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'")
-            .replace(/\u00A0/g, ' ')
-            .replace(/\s+/g, ' ')
+            .replace(/[\\u2018\\u2019\\u02BC\\u0060\\u00B4]/g, "'")
+            .replace(/\\u00A0/g, ' ')
+            .replace(/\\s+/g, ' ')
             .trim()
             .toLowerCase();
-    }}
-    function isVisible(el) {{
+    }
+    function isVisible(el) {
         if (!el) return false;
         const style = window.getComputedStyle(el);
-        if (!style || style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity || '1') === 0) {{
+        if (!style || style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity || '1') === 0) {
             return false;
-        }}
+        }
         const r = el.getBoundingClientRect();
         return r.width > 10 && r.height > 10;
-    }}
-    function getLabel(el) {{
+    }
+    function getLabel(el) {
         return (
             el.innerText ||
             el.textContent ||
             el.value ||
             el.getAttribute('aria-label') ||
             ''
-        ).replace(/\s+/g, ' ').trim();
-    }}
-    function matchesWord(textNorm, targetNorm) {{
+        ).replace(/\\s+/g, ' ').trim();
+    }
+    function matchesWord(textNorm, targetNorm) {
         if (!textNorm || !targetNorm) return false;
         if (textNorm === targetNorm) return true;
-        if (targetNorm.length <= 2) {{
+        if (targetNorm.length <= 2) {
             const tokens = textNorm.split(' ');
-            for (let i = 0; i < tokens.length; i++) {{
+            for (let i = 0; i < tokens.length; i++) {
                 if (tokens[i] === targetNorm) return true;
-            }}
+            }
             return false;
-        }}
+        }
         return textNorm.indexOf(targetNorm) !== -1;
-    }}
-
-    const selector = 'button, [role="button"], input[type="submit"], input[type="button"], a, div[tabindex], span[tabindex]';
-    const candidates = Array.from(document.querySelectorAll(selector));
-
-    for (let i = 0; i < entries.length; i++) {{
-        const lang = entries[i][0];
-        const word = entries[i][1];
-        const target = norm(word);
-        if (!target) continue;
-        let best = null;
-        let bestLen = 99999;
-
-        for (let j = 0; j < candidates.length; j++) {{
-            const el = candidates[j];
-            if (!isVisible(el)) continue;
-            const r = el.getBoundingClientRect();
-            if (r.height > 160) continue;
-            const raw = getLabel(el);
-            if (!raw || raw.length > 100) continue;
-            const n = norm(raw);
-            if (matchesWord(n, target)) {{
-                if (raw.length < bestLen) {{
-                    best = el;
-                    bestLen = raw.length;
-                }}
-            }}
-        }}
-
-        if (best) {{
-            const clickEl = best.closest('button, [role="button"], input[type="submit"], input[type="button"], a') || best;
-            return {{ found: true, lang: lang, word: word, text: getLabel(clickEl) || getLabel(best) }};
-        }}
-    }}
-    return {{ found: false, readyState: document.readyState }};
-    """
-    return _eval_js_for_slot(activity, slot, total_slots, js)
-
-
-def _click_word_button(activity, slot, total_slots, word_dict, lang_code):
-    """Click the visible button/link matching any word in word_dict (RegExp-free, real touch/mouse/click)."""
-    entries_json = json.dumps(_ordered_dict_entries(word_dict, lang_code), ensure_ascii=False)
-    js = f"""
-    const entries = {entries_json};
-    function norm(s) {{
-        return String(s || '')
-            .replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'")
-            .replace(/\u00A0/g, ' ')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .toLowerCase();
-    }}
-    function isVisible(el) {{
-        if (!el) return false;
-        const style = window.getComputedStyle(el);
-        if (!style || style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity || '1') === 0) {{
-            return false;
-        }}
-        const r = el.getBoundingClientRect();
-        return r.width > 10 && r.height > 10;
-    }}
-    function getLabel(el) {{
-        return (
-            el.innerText ||
-            el.textContent ||
-            el.value ||
-            el.getAttribute('aria-label') ||
-            ''
-        ).replace(/\s+/g, ' ').trim();
-    }}
-    function matchesWord(textNorm, targetNorm) {{
-        if (!textNorm || !targetNorm) return false;
-        if (textNorm === targetNorm) return true;
-        if (targetNorm.length <= 2) {{
-            const tokens = textNorm.split(' ');
-            for (let i = 0; i < tokens.length; i++) {{
-                if (tokens[i] === targetNorm) return true;
-            }}
-            return false;
-        }}
-        return textNorm.indexOf(targetNorm) !== -1;
-    }}
-    function fireRealClick(el) {{
+    }
+    function fireRealClick(el) {
         const r = el.getBoundingClientRect();
         const cx = r.left + r.width / 2;
         const cy = r.top + r.height / 2;
         const topEl = document.elementFromPoint(cx, cy) || el;
         const targets = (topEl !== el && el.contains(topEl)) ? [topEl, el] : [el];
 
-        for (let k = 0; k < targets.length; k++) {{
+        for (let k = 0; k < targets.length; k++) {
             const t = targets[k];
-            try {{
-                t.dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, pointerType: 'touch' }}));
-            }} catch (e) {{}}
-            try {{
-                t.dispatchEvent(new MouseEvent('mousedown', {{ bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy }}));
-            }} catch (e) {{}}
-            try {{
-                t.dispatchEvent(new PointerEvent('pointerup', {{ bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, pointerType: 'touch' }}));
-            }} catch (e) {{}}
-            try {{
-                t.dispatchEvent(new MouseEvent('mouseup', {{ bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy }}));
-            }} catch (e) {{}}
-            try {{
+            try {
+                t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, pointerType: 'touch' }));
+            } catch (e) {}
+            try {
+                t.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy }));
+            } catch (e) {}
+            try {
+                t.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, pointerType: 'touch' }));
+            } catch (e) {}
+            try {
+                t.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy }));
+            } catch (e) {}
+            try {
                 t.click();
-            }} catch (e) {{}}
-        }}
+            } catch (e) {}
+        }
         if (typeof el.focus === 'function') el.focus();
-    }}
+    }
+    function findBestMatchingButton(entries) {
+        const selector = 'button, [role="button"], input[type="submit"], input[type="button"], a, div[tabindex], span[tabindex]';
+        const candidates = Array.from(document.querySelectorAll(selector));
 
-    const selector = 'button, [role="button"], input[type="submit"], input[type="button"], a, div[tabindex], span[tabindex]';
-    const candidates = Array.from(document.querySelectorAll(selector));
+        for (let i = 0; i < entries.length; i++) {
+            const lang = entries[i][0];
+            const word = entries[i][1];
+            const target = norm(word);
+            if (!target) continue;
+            let best = null;
+            let bestLen = 99999;
 
-    for (let i = 0; i < entries.length; i++) {{
-        const lang = entries[i][0];
-        const word = entries[i][1];
-        const target = norm(word);
-        if (!target) continue;
-        let best = null;
-        let bestLen = 99999;
+            for (let j = 0; j < candidates.length; j++) {
+                const el = candidates[j];
+                if (!isVisible(el)) continue;
+                const r = el.getBoundingClientRect();
+                if (r.height > 200) continue;
+                const raw = getLabel(el);
+                if (!raw || raw.length > 100) continue;
+                const n = norm(raw);
+                if (matchesWord(n, target)) {
+                    if (raw.length < bestLen) {
+                        best = el;
+                        bestLen = raw.length;
+                    }
+                }
+            }
 
-        for (let j = 0; j < candidates.length; j++) {{
-            const el = candidates[j];
-            if (!isVisible(el) || el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
-            const r = el.getBoundingClientRect();
-            if (r.height > 160) continue;
-            const raw = getLabel(el);
-            if (!raw || raw.length > 100) continue;
-            const n = norm(raw);
-            if (matchesWord(n, target)) {{
-                if (raw.length < bestLen) {{
-                    best = el;
-                    bestLen = raw.length;
-                }}
-            }}
-        }}
+            if (best) {
+                const clickEl = best.closest('button, [role="button"], input[type="submit"], input[type="button"], a') || best;
+                return { el: clickEl, lang: lang, word: word, label: getLabel(clickEl) || getLabel(best) };
+            }
+        }
+        return null;
+    }
+    """
 
-        if (best) {{
-            const clickEl = best.closest('button, [role="button"], input[type="submit"], input[type="button"], a') || best;
-            const text = getLabel(clickEl) || getLabel(best);
-            clickEl.scrollIntoView({{ block: 'center', inline: 'center' }});
-            fireRealClick(clickEl);
-            return {{ clicked: true, lang: lang, word: word, label: text, tag: clickEl.tagName }};
-        }}
-    }}
-    return {{ clicked: false, reason: 'Button not found' }};
+
+def _find_word_button(activity, slot, total_slots, word_dict, lang_code):
+    """Find any visible button/link matching any word in word_dict."""
+    entries_json = json.dumps(_ordered_dict_entries(word_dict, lang_code), ensure_ascii=False)
+    js = "const entries = " + entries_json + ";\n" + _js_safe_helpers() + """
+    const found = findBestMatchingButton(entries);
+    if (found) {
+        return {
+            found: true,
+            lang: found.lang,
+            word: found.word,
+            text: found.label,
+            disabled: Boolean(found.el.disabled || found.el.getAttribute('aria-disabled') === 'true')
+        };
+    }
+    return { found: false, readyState: document.readyState };
     """
     return _eval_js_for_slot(activity, slot, total_slots, js)
 
 
-def _select_bottom_radio_and_find_continue(activity, slot, total_slots, lang_code):
-    """Find 2 visible radio selectors sorted top-to-bottom, click the bottom (2nd) one, and verify Continue button."""
-    entries_json = json.dumps(_ordered_dict_entries(CONTINUE_BUTTON_WORDS, lang_code), ensure_ascii=False)
-    js = f"""
-    const entries = {entries_json};
-    function norm(s) {{
-        return String(s || '')
-            .replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'")
-            .replace(/\u00A0/g, ' ')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .toLowerCase();
-    }}
-    function isVisible(el) {{
-        if (!el) return false;
-        const style = window.getComputedStyle(el);
-        if (!style || style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity || '1') === 0) {{
-            return false;
-        }}
-        const r = el.getBoundingClientRect();
-        return r.width > 6 && r.height > 6;
-    }}
-    function getLabel(el) {{
-        return (
-            el.innerText ||
-            el.textContent ||
-            el.value ||
-            el.getAttribute('aria-label') ||
-            ''
-        ).replace(/\s+/g, ' ').trim();
-    }}
+def _click_word_button(activity, slot, total_slots, word_dict, lang_code):
+    """Click the visible button/link matching any word in word_dict using real pointer/mouse/click events."""
+    entries_json = json.dumps(_ordered_dict_entries(word_dict, lang_code), ensure_ascii=False)
+    js = "const entries = " + entries_json + ";\n" + _js_safe_helpers() + """
+    const found = findBestMatchingButton(entries);
+    if (!found) {
+        return { clicked: false, reason: 'Button not found' };
+    }
+    const clickEl = found.el;
+    clickEl.scrollIntoView({ block: 'center', inline: 'center' });
+    fireRealClick(clickEl);
+    return { clicked: true, lang: found.lang, word: found.word, label: found.label, tag: clickEl.tagName };
+    """
+    return _eval_js_for_slot(activity, slot, total_slots, js)
 
+
+def _select_bottom_radio_only(activity, slot, total_slots):
+    """Find 2 visible radio selectors sorted top-to-bottom and click the bottom (2nd) one."""
+    js = _js_safe_helpers() + """
     let options = Array.from(document.querySelectorAll('input[type="radio"]')).filter(
         el => !el.disabled && (isVisible(el) || (el.closest('label') && isVisible(el.closest('label'))))
     );
-    if (options.length < 2) {{
+    if (options.length < 2) {
         const ariaRadios = Array.from(document.querySelectorAll('[role="radio"]')).filter(el => isVisible(el));
-        if (ariaRadios.length >= 2) {{
+        if (ariaRadios.length >= 2) {
             options = ariaRadios;
-        }}
-    }}
+        }
+    }
 
-    if (options.length < 2) {{
-        return {{ ok: false, reason: 'Waiting for 2 radio selectors', count: options.length, readyState: document.readyState }};
-    }}
+    if (options.length < 2) {
+        return { ok: false, reason: 'Waiting for 2 radio selectors', count: options.length, readyState: document.readyState };
+    }
 
-    const sorted = options.slice().sort((a, b) => {{
+    const sorted = options.slice().sort((a, b) => {
         const ea = (isVisible(a) ? a : (a.closest('label') || a)).getBoundingClientRect();
         const eb = (isVisible(b) ? b : (b.closest('label') || b)).getBoundingClientRect();
         return ea.top - eb.top;
-    }});
+    });
 
     const chosen = sorted[sorted.length - 1];
     const clickEl = chosen.closest('label') || chosen;
-    if (clickEl.scrollIntoView) {{
-        clickEl.scrollIntoView({{ block: 'center', inline: 'center' }});
-    }}
-    clickEl.click();
-    if (chosen.tagName === 'INPUT' && chosen.type === 'radio') {{
+    if (clickEl.scrollIntoView) {
+        clickEl.scrollIntoView({ block: 'center', inline: 'center' });
+    }
+    fireRealClick(clickEl);
+    if (chosen.tagName === 'INPUT' && chosen.type === 'radio') {
         chosen.checked = true;
-        chosen.dispatchEvent(new Event('input', {{ bubbles: true }}));
-        chosen.dispatchEvent(new Event('change', {{ bubbles: true }}));
-    }}
-
-    const btnSelector = 'button, [role="button"], input[type="submit"], input[type="button"], a, div[tabindex], span[tabindex]';
-    const candidates = Array.from(document.querySelectorAll(btnSelector));
-    let contLabel = '';
-    for (const [lang, word] of entries) {{
-        const target = norm(word);
-        if (!target) continue;
-        for (const el of candidates) {{
-            if (!isVisible(el)) continue;
-            const raw = getLabel(el);
-            if (!raw || raw.length > 60) continue;
-            const n = norm(raw);
-            if (n === target || n.includes(target)) {{
-                contLabel = raw;
-                break;
-            }}
-        }}
-        if (contLabel) break;
-    }}
-
-    return {{
-        ok: Boolean(contLabel),
-        totalFound: sorted.length,
-        continueLabel: contLabel
-    }};
+        chosen.dispatchEvent(new Event('input', { bubbles: true }));
+        chosen.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return { ok: true, totalFound: sorted.length };
     """
     return _eval_js_for_slot(activity, slot, total_slots, js)
 
@@ -3330,24 +3225,39 @@ def main():
                 active = False
         _sync_step(5, label)
 
-        # STEP 6: 2 selectors -> click bottom (2nd) -> Wait WT -> Click Continue
+        # STEP 6: 2 selectors -> click bottom (2nd) ONCE -> Wait WT -> Click Continue
         if active:
             step6_done = False
+            radio_selected = False
+            total_radios = 2
             deadline6 = time.time() + PAGE_TIMEOUT_SECONDS
             print(f"[{label}] Step 6: Waiting for 2 selectors -> bottom option & Continue...")
             while time.time() < deadline6:
-                sel_res = _select_bottom_radio_and_find_continue(activity, slot, total_slots, lang_code)
-                if isinstance(sel_res, dict) and sel_res.get("ok"):
-                    cont_lbl = sel_res.get("continueLabel", "Continue")
+                if not radio_selected:
+                    sel_res = _select_bottom_radio_only(activity, slot, total_slots)
+                    if isinstance(sel_res, dict) and sel_res.get("ok"):
+                        radio_selected = True
+                        total_radios = sel_res.get("totalFound", 2)
+                        print(f"[{label}] Selected bottom option (of {total_radios}). Looking for Continue...")
+                        time.sleep(0.3)
+                    else:
+                        time.sleep(0.45)
+                        continue
+
+                cont_info = _find_word_button(activity, slot, total_slots, CONTINUE_BUTTON_WORDS, lang_code)
+                if isinstance(cont_info, dict) and cont_info.get("found"):
+                    cont_lbl = cont_info.get("text", "Continue")
                     _wait_random_wt(wt_min, wt_max, label, f"Continue '{cont_lbl}' (after bottom selector)")
                     click_res = _click_word_button(activity, slot, total_slots, CONTINUE_BUTTON_WORDS, lang_code)
                     if isinstance(click_res, dict) and click_res.get("clicked"):
                         print(
-                            f"[{label}] Selected bottom option (of {sel_res.get('totalFound')}) "
-                            f"-> Clicked Continue [{click_res.get('lang')}] '{click_res.get('label')}'"
+                            f"[{label}] Clicked Continue [{click_res.get('lang')}] '{click_res.get('label')}' "
+                            f"(tag={click_res.get('tag')})"
                         )
                         step6_done = True
                         break
+                    else:
+                        print(f"[{label}] Continue click failed: {click_res}")
                 time.sleep(0.45)
 
             if not step6_done:
