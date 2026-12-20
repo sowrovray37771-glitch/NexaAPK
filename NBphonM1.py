@@ -2643,7 +2643,7 @@ def _ordered_dict_entries(word_dict, lang_code):
 
 
 def _find_word_button(activity, slot, total_slots, word_dict, lang_code):
-    """Find any visible button/link matching any word in word_dict."""
+    """Find any visible button/link matching any word in word_dict (RegExp-free, safe escaping)."""
     entries_json = json.dumps(_ordered_dict_entries(word_dict, lang_code), ensure_ascii=False)
     js = f"""
     const entries = {entries_json};
@@ -2677,22 +2677,28 @@ def _find_word_button(activity, slot, total_slots, word_dict, lang_code):
         if (!textNorm || !targetNorm) return false;
         if (textNorm === targetNorm) return true;
         if (targetNorm.length <= 2) {{
-            const escaped = targetNorm.replace(/[.*+?^${{}}()|[\]\\]/g, '\\$&');
-            return new RegExp('(^|\\s|[^a-zA-Z0-9])' + escaped + '(\\s|[^a-zA-Z0-9]|$)', 'i').test(textNorm);
+            const tokens = textNorm.split(' ');
+            for (let i = 0; i < tokens.length; i++) {{
+                if (tokens[i] === targetNorm) return true;
+            }}
+            return false;
         }}
-        return textNorm.includes(targetNorm);
+        return textNorm.indexOf(targetNorm) !== -1;
     }}
 
     const selector = 'button, [role="button"], input[type="submit"], input[type="button"], a, div[tabindex], span[tabindex]';
     const candidates = Array.from(document.querySelectorAll(selector));
 
-    for (const [lang, word] of entries) {{
+    for (let i = 0; i < entries.length; i++) {{
+        const lang = entries[i][0];
+        const word = entries[i][1];
         const target = norm(word);
         if (!target) continue;
         let best = null;
         let bestLen = 99999;
 
-        for (const el of candidates) {{
+        for (let j = 0; j < candidates.length; j++) {{
+            const el = candidates[j];
             if (!isVisible(el)) continue;
             const r = el.getBoundingClientRect();
             if (r.height > 160) continue;
@@ -2718,7 +2724,7 @@ def _find_word_button(activity, slot, total_slots, word_dict, lang_code):
 
 
 def _click_word_button(activity, slot, total_slots, word_dict, lang_code):
-    """Click the visible button/link matching any word in word_dict using real pointer/mouse/click events."""
+    """Click the visible button/link matching any word in word_dict (RegExp-free, real touch/mouse/click)."""
     entries_json = json.dumps(_ordered_dict_entries(word_dict, lang_code), ensure_ascii=False)
     js = f"""
     const entries = {entries_json};
@@ -2752,10 +2758,13 @@ def _click_word_button(activity, slot, total_slots, word_dict, lang_code):
         if (!textNorm || !targetNorm) return false;
         if (textNorm === targetNorm) return true;
         if (targetNorm.length <= 2) {{
-            const escaped = targetNorm.replace(/[.*+?^${{}}()|[\]\\]/g, '\\$&');
-            return new RegExp('(^|\\s|[^a-zA-Z0-9])' + escaped + '(\\s|[^a-zA-Z0-9]|$)', 'i').test(textNorm);
+            const tokens = textNorm.split(' ');
+            for (let i = 0; i < tokens.length; i++) {{
+                if (tokens[i] === targetNorm) return true;
+            }}
+            return false;
         }}
-        return textNorm.includes(targetNorm);
+        return textNorm.indexOf(targetNorm) !== -1;
     }}
     function fireRealClick(el) {{
         const r = el.getBoundingClientRect();
@@ -2764,7 +2773,8 @@ def _click_word_button(activity, slot, total_slots, word_dict, lang_code):
         const topEl = document.elementFromPoint(cx, cy) || el;
         const targets = (topEl !== el && el.contains(topEl)) ? [topEl, el] : [el];
 
-        for (const t of targets) {{
+        for (let k = 0; k < targets.length; k++) {{
+            const t = targets[k];
             try {{
                 t.dispatchEvent(new PointerEvent('pointerdown', {{ bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy, pointerType: 'touch' }}));
             }} catch (e) {{}}
@@ -2787,13 +2797,16 @@ def _click_word_button(activity, slot, total_slots, word_dict, lang_code):
     const selector = 'button, [role="button"], input[type="submit"], input[type="button"], a, div[tabindex], span[tabindex]';
     const candidates = Array.from(document.querySelectorAll(selector));
 
-    for (const [lang, word] of entries) {{
+    for (let i = 0; i < entries.length; i++) {{
+        const lang = entries[i][0];
+        const word = entries[i][1];
         const target = norm(word);
         if (!target) continue;
         let best = null;
         let bestLen = 99999;
 
-        for (const el of candidates) {{
+        for (let j = 0; j < candidates.length; j++) {{
+            const el = candidates[j];
             if (!isVisible(el) || el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
             const r = el.getBoundingClientRect();
             if (r.height > 160) continue;
@@ -2813,7 +2826,7 @@ def _click_word_button(activity, slot, total_slots, word_dict, lang_code):
             const text = getLabel(clickEl) || getLabel(best);
             clickEl.scrollIntoView({{ block: 'center', inline: 'center' }});
             fireRealClick(clickEl);
-            return {{ clicked: true, lang: lang, word: word, label: text }};
+            return {{ clicked: true, lang: lang, word: word, label: text, tag: clickEl.tagName }};
         }}
     }}
     return {{ clicked: false, reason: 'Button not found' }};
