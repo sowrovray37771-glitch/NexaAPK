@@ -31,7 +31,6 @@ DEFAULT_WT = "400-1500"     # Default Wait Time range in ms (e.g. "400-1500" or 
 DEFAULT_LUCKY_NB = True     # Default Lucky NB toggle: True = ON (E-Voult Auto), False = OFF (Manual Detect > 10 chars)
 DEFAULT_PSS = True          # Default pss toggle: True = ON (Log P Auto), False = OFF (Manual Detect > 5 chars)
 DEFAULT_GENDER = "R"        # Selector mode: "F" = 1st, "M" = 2nd, "R" = Random (50/50)
-DEFAULT_EXEC_MODE = "Syn"   # Execution mode: "Syn" = Synchronous (sequential), "Asyn" = Asynchronous (independent parallel)
 COOKIE_GRACE_SECONDS = 3.5  # Wait time for late cookie popup if form appears first
 PAGE_TIMEOUT_SECONDS = 25.0
 MANUAL_LUCKY_NB_TIMEOUT_SECONDS = 120.0
@@ -527,7 +526,6 @@ def prompt_setup_gui(activity):
         "lucky_nb_enabled": bool(DEFAULT_LUCKY_NB),
         "pss_enabled": bool(DEFAULT_PSS),
         "gender_mode": str(DEFAULT_GENDER or "R").upper(),
-        "exec_mode": str(DEFAULT_EXEC_MODE or "Syn"),
         "lang_label": selected_entry[0],
         "lang_code": selected_entry[1],
         "advanced_enabled": init_adv["enabled"],
@@ -793,48 +791,6 @@ def prompt_setup_gui(activity):
                 chip.setOnClickListener(lg)
 
             refresh_gender_ui()
-
-            # 3c) Execution Mode Row (Syn / Asyn)
-            mode_row = LinearLayout(activity)
-            mode_row.setOrientation(LinearLayout.HORIZONTAL)
-            mode_row.setGravity(Gravity.CENTER_VERTICAL)
-            mode_row_params = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-            mode_row_params.topMargin = int(8 * dp)
-            mode_row.setLayoutParams(mode_row_params)
-
-            mode_title = TextView(activity)
-            mode_title.setText("Mode (Syn/Asyn):")
-            mode_title.setTypeface(Typeface.DEFAULT_BOLD)
-            mode_title.setLayoutParams(LayoutParams(0, LayoutParams.WRAP_CONTENT, float(1.0)))
-            mode_row.addView(mode_title)
-
-            mode_chips = {}
-            for key in ("Syn", "Asyn"):
-                chip = TextView(activity)
-                chip.setText(key)
-                cp = LayoutParams(int(64 * dp), LayoutParams.WRAP_CONTENT)
-                if key == "Syn":
-                    cp.rightMargin = int(6 * dp)
-                chip.setLayoutParams(cp)
-                mode_chips[key] = chip
-                mode_row.addView(chip)
-            root.addView(mode_row)
-
-            def refresh_mode_ui():
-                for k, chip in mode_chips.items():
-                    style_chip(chip, state["exec_mode"] == k)
-
-            for key, chip in mode_chips.items():
-                def make_mode_click(k):
-                    def handle(_v):
-                        state["exec_mode"] = k
-                        refresh_mode_ui()
-                    return _ViewClick(handle)
-                lm = make_mode_click(key)
-                keep_refs.append(lm)
-                chip.setOnClickListener(lm)
-
-            refresh_mode_ui()
 
             # 4) Advanced Split Mode Toggle Row
             adv_row = LinearLayout(activity)
@@ -2481,8 +2437,7 @@ def main():
     gender_mode = str(cfg.get("gender_mode", DEFAULT_GENDER) or "R").upper()
     lang_code = str(cfg.get("lang_code", "fr-FR") or "fr-FR").strip()
     user_agent = str(cfg.get("user_agent", "") or "").strip()
-    exec_mode = str(cfg.get("exec_mode", DEFAULT_EXEC_MODE) or "Syn")
-    print(f"Mode: {exec_mode} | WT: {wt_min}ms-{wt_max}ms | Lucky NB: {'ON' if lucky_nb_on else 'OFF'} | pss: {'ON' if pss_on else 'OFF'} | Gen: {gender_mode} | Lang: {lang_code} | UA: {'Custom' if user_agent else 'Default'}")
+    print(f"Mode: Step-Sync Parallel | WT: {wt_min}ms-{wt_max}ms | Lucky NB: {'ON' if lucky_nb_on else 'OFF'} | pss: {'ON' if pss_on else 'OFF'} | Gen: {gender_mode} | Lang: {lang_code} | UA: {'Custom' if user_agent else 'Default'}")
 
     created_slots = []
 
@@ -2541,230 +2496,271 @@ def main():
 
     total_slots = len(created_slots)
 
-    def run_one_slot(slot):
+    # Step-by-step barrier helper so all profiles finish each step together.
+    # If any slot times out or fails, it still releases/checks in on barriers
+    # so the remaining profiles never get stuck.
+    step_barriers = {
+        1: threading.Barrier(total_slots),
+        2: threading.Barrier(total_slots),
+        3: threading.Barrier(total_slots),
+        4: threading.Barrier(total_slots),
+        5: threading.Barrier(total_slots),
+    }
 
+    def _sync_step(step_num, label):
+        if total_slots <= 1:
+            return
+        barrier = step_barriers.get(step_num)
+        if barrier is None:
+            return
+        try:
+            barrier.wait()
+        except threading.BrokenBarrierError:
+            print(f"[{label}] Step {step_num} barrier released early.")
+
+    def _sync_remaining_from(start_step, label):
+        if total_slots <= 1:
+            return
+        for st in range(start_step, 6):
+            _sync_step(st, label)
+
+    def run_one_slot(slot):
         label = slot["label"]
-        word1 = random.choice(FIRST_WORDS)
-        word2 = random.choice(SECOND_WORDS)
-        deadline = time.time() + PAGE_TIMEOUT_SECONDS
-        cookie_clicked = False
-        form_first_seen = None
-        step1_done = False
+        active = True
 
         # STEP 1: Optional Cookie Popup -> Fill 2 Word Boxes -> Wait WT -> Click Next
-        print(f"[{label}] Step 1: Waiting for cookie/word boxes -> '{word1}' & '{word2}'...")
-        while time.time() < deadline:
-            cookie_info = _find_cookie_button(activity, slot, total_slots, lang_code)
-            if isinstance(cookie_info, dict) and cookie_info.get("found"):
-                btn_text = cookie_info.get("text", "Cookie")
-                _wait_random_wt(wt_min, wt_max, label, f"Cookie '{btn_text}'")
-                res_c = _click_cookie_button(activity, slot, total_slots, lang_code)
-                if isinstance(res_c, dict) and res_c.get("clicked"):
-                    cookie_clicked = True
-                    form_first_seen = None
-                    print(f"[{label}] Clicked cookie button: '{res_c.get('text')}'")
-                    time.sleep(0.9)
-                    continue
+        if active:
+            word1 = random.choice(FIRST_WORDS)
+            word2 = random.choice(SECOND_WORDS)
+            deadline = time.time() + PAGE_TIMEOUT_SECONDS
+            cookie_clicked = False
+            form_first_seen = None
+            step1_done = False
 
-            ready_res = _check_word_boxes_ready(activity, slot, total_slots)
-            if isinstance(ready_res, dict) and ready_res.get("ready"):
-                can_proceed = False
-                if cookie_clicked:
-                    can_proceed = True
-                elif form_first_seen is None:
-                    form_first_seen = time.time()
-                elif (time.time() - form_first_seen) >= COOKIE_GRACE_SECONDS:
-                    can_proceed = True
-
-                if can_proceed:
-                    late_cookie = _find_cookie_button(activity, slot, total_slots, lang_code)
-                    if isinstance(late_cookie, dict) and late_cookie.get("found"):
-                        _wait_random_wt(wt_min, wt_max, label, f"Late Cookie '{late_cookie.get('text')}'")
-                        _click_cookie_button(activity, slot, total_slots, lang_code)
+            print(f"[{label}] Step 1: Waiting for cookie/word boxes -> '{word1}' & '{word2}'...")
+            while time.time() < deadline:
+                cookie_info = _find_cookie_button(activity, slot, total_slots, lang_code)
+                if isinstance(cookie_info, dict) and cookie_info.get("found"):
+                    btn_text = cookie_info.get("text", "Cookie")
+                    _wait_random_wt(wt_min, wt_max, label, f"Cookie '{btn_text}'")
+                    res_c = _click_cookie_button(activity, slot, total_slots, lang_code)
+                    if isinstance(res_c, dict) and res_c.get("clicked"):
                         cookie_clicked = True
-                        time.sleep(0.8)
+                        form_first_seen = None
+                        print(f"[{label}] Clicked cookie button: '{res_c.get('text')}'")
+                        time.sleep(0.9)
                         continue
 
-                    fill_res = _fill_two_word_boxes(activity, slot, total_slots, word1, word2)
-                    if isinstance(fill_res, dict) and fill_res.get("ok"):
-                        next_lbl = fill_res.get("nextLabel", "Next")
-                        _wait_random_wt(wt_min, wt_max, label, f"Next '{next_lbl}' (after words)")
-                        click_res = _click_next_button(activity, slot, total_slots)
-                        if isinstance(click_res, dict) and click_res.get("clicked"):
-                            print(
-                                f"[{label}] Filled '{word1}' | '{word2}' -> Clicked '{click_res.get('label')}'"
-                            )
-                            step1_done = True
-                            break
+                ready_res = _check_word_boxes_ready(activity, slot, total_slots)
+                if isinstance(ready_res, dict) and ready_res.get("ready"):
+                    can_proceed = False
+                    if cookie_clicked:
+                        can_proceed = True
+                    elif form_first_seen is None:
+                        form_first_seen = time.time()
+                    elif (time.time() - form_first_seen) >= COOKIE_GRACE_SECONDS:
+                        can_proceed = True
 
-            time.sleep(0.45)
+                    if can_proceed:
+                        late_cookie = _find_cookie_button(activity, slot, total_slots, lang_code)
+                        if isinstance(late_cookie, dict) and late_cookie.get("found"):
+                            _wait_random_wt(wt_min, wt_max, label, f"Late Cookie '{late_cookie.get('text')}'")
+                            _click_cookie_button(activity, slot, total_slots, lang_code)
+                            cookie_clicked = True
+                            time.sleep(0.8)
+                            continue
 
-        if not step1_done:
-            print(f"[{label}] Timed out on Step 1 (word boxes / Next).")
-            return
-
-        # STEP 2: Date (1-28), Month (1-12 any language), Year (1990-2000) -> Wait WT -> Click Next
-        day_val = random.randint(1, 28)
-        month_val = random.randint(1, 12)
-        year_val = random.randint(1990, 2000)
-        step2_done = False
-        deadline2 = time.time() + PAGE_TIMEOUT_SECONDS
-
-        print(f"[{label}] Step 2: Waiting for Date/Month/Year page -> {day_val}/{month_val}/{year_val}...")
-        while time.time() < deadline2:
-            dmy_res = _select_date_month_year(activity, slot, total_slots, day_val, month_val, year_val)
-            if isinstance(dmy_res, dict) and dmy_res.get("ok"):
-                next_lbl = dmy_res.get("nextLabel", "Next")
-                _wait_random_wt(wt_min, wt_max, label, f"Next '{next_lbl}' (after DOB)")
-                click_res = _click_next_button(activity, slot, total_slots)
-                if isinstance(click_res, dict) and click_res.get("clicked"):
-                    print(
-                        f"[{label}] Selected DOB: {dmy_res.get('day')} / {dmy_res.get('month')} / {dmy_res.get('year')} "
-                        f"-> Clicked '{click_res.get('label')}'"
-                    )
-                    step2_done = True
-                    break
-
-            time.sleep(0.45)
-
-        if not step2_done:
-            print(f"[{label}] Timed out on Step 2 (Date/Month/Year / Next).")
-            return
-
-        # STEP 3 (Updated): Lucky NB Input directly above Next button
-        # Lucky NB ON = E-Voult Auto (N -> U) | Lucky NB OFF = Manual detect (> 10 chars)
-        step3_done = False
-        if lucky_nb_on:
-            print(f"[{label}] Step 3 (Lucky NB ON): Claiming top N entry from E-Voult Lucky NB...")
-            deadline3 = time.time() + PAGE_TIMEOUT_SECONDS
-            lnb_idx, lnb_val = claim_next_n_lucky_nb()
-            if not lnb_val:
-                print(f"[{label}] No 'N' state Lucky NB entry found in E-Voult. Skipping Step 3.")
-                return
-            print(f"[{label}] Claimed Lucky NB (marked N -> U): '{lnb_val}' (idx={lnb_idx})")
-            while time.time() < deadline3:
-                fill_res = _fill_input_above_next(activity, slot, total_slots, lnb_val)
-                if isinstance(fill_res, dict) and fill_res.get("ok"):
-                    next_lbl = fill_res.get("nextLabel", "Next")
-                    _wait_random_wt(wt_min, wt_max, label, f"Next '{next_lbl}' (after Lucky NB)")
-                    click_res = _click_next_button(activity, slot, total_slots)
-                    if isinstance(click_res, dict) and click_res.get("clicked"):
-                        print(f"[{label}] Entered Lucky NB '{lnb_val}' above Next -> Clicked '{click_res.get('label')}'")
-                        step3_done = True
-                        break
-                time.sleep(0.45)
-        else:
-            print(f"[{label}] Step 3 (Lucky NB OFF): Waiting for manual input (> 10 characters)...")
-            deadline3 = time.time() + MANUAL_LUCKY_NB_TIMEOUT_SECONDS
-            while time.time() < deadline3:
-                info = _read_input_above_next(activity, slot, total_slots)
-                if isinstance(info, dict) and info.get("ready"):
-                    cur_val = str(info.get("value") or "").strip()
-                    next_lbl = str(info.get("nextLabel") or "").strip()
-                    if len(cur_val) > 10 and next_lbl:
-                        _wait_random_wt(wt_min, wt_max, label, f"Next '{next_lbl}' (detected len={len(cur_val)})")
-                        click_res = _click_next_button(activity, slot, total_slots)
-                        if isinstance(click_res, dict) and click_res.get("clicked"):
-                            print(f"[{label}] Detected manual input (len={len(cur_val)}) -> Clicked '{click_res.get('label')}'")
-                            step3_done = True
-                            break
-                time.sleep(0.45)
-
-        if not step3_done:
-            print(f"[{label}] Timed out on Step 3 (Lucky NB / input above Next).")
-            return
-
-        # STEP 4: 3 selectors (radio options) -> F=1st (0), M=2nd (1), R=50/50 random -> Wait WT -> Click Next
-        if gender_mode == "F":
-            pick_idx = 0
-        elif gender_mode == "M":
-            pick_idx = 1
-        else:
-            pick_idx = random.randint(0, 1)
-        step4_done = False
-        deadline4 = time.time() + PAGE_TIMEOUT_SECONDS
-
-        print(f"[{label}] Step 4: Waiting for 3 selectors (Mode={gender_mode} -> option #{pick_idx + 1})...")
-        while time.time() < deadline4:
-            sel_res = _select_top_two_radio_and_find_next(activity, slot, total_slots, pick_idx)
-            if isinstance(sel_res, dict) and sel_res.get("ok"):
-                next_lbl = sel_res.get("nextLabel", "Next")
-                _wait_random_wt(wt_min, wt_max, label, f"Next '{next_lbl}' (after option #{sel_res.get('selectedIndex')})")
-                click_res = _click_next_button(activity, slot, total_slots)
-                if isinstance(click_res, dict) and click_res.get("clicked"):
-                    print(
-                        f"[{label}] Selected option #{sel_res.get('selectedIndex')} (of {sel_res.get('totalFound')}) "
-                        f"-> Clicked '{click_res.get('label')}'"
-                    )
-                    step4_done = True
-                    break
-            time.sleep(0.45)
-
-        if not step4_done:
-            print(f"[{label}] Timed out on Step 4 (3 selectors / Next).")
-            return
-
-        # STEP 5: Password input (pss ON = Log P Auto, pss OFF = Manual > 5 chars) -> Wait WT -> Click Sign
-        step5_done = False
-        if pss_on:
-            try:
-                log_p_val = str(nexa.log_p.get() or "").strip()
-            except Exception as exc:
-                print(f"[{label}] Log P read error: {exc}")
-                log_p_val = ""
-            if not log_p_val:
-                print(f"[{label}] Step 5 (pss ON): Log P is empty! Skipping Step 5.")
-                return
-            print(f"[{label}] Step 5 (pss ON): Waiting for password field to fill from Log P...")
-            deadline5 = time.time() + PAGE_TIMEOUT_SECONDS
-            while time.time() < deadline5:
-                fill_res = _fill_password_input(activity, slot, total_slots, log_p_val)
-                if isinstance(fill_res, dict) and fill_res.get("ok"):
-                    sign_info = _find_sign_button(activity, slot, total_slots, lang_code)
-                    if isinstance(sign_info, dict) and sign_info.get("found"):
-                        _wait_random_wt(
-                            wt_min, wt_max, label,
-                            f"Sign [{sign_info.get('lang')}] '{sign_info.get('text')}' (after Log P)"
-                        )
-                        click_res = _click_sign_button(activity, slot, total_slots, lang_code)
-                        if isinstance(click_res, dict) and click_res.get("clicked"):
-                            print(
-                                f"[{label}] Filled Log P -> Clicked Sign "
-                                f"[{click_res.get('lang')}] '{click_res.get('label')}'"
-                            )
-                            step5_done = True
-                            break
-                time.sleep(0.45)
-        else:
-            print(f"[{label}] Step 5 (pss OFF): Waiting for manual password (> 5 characters)...")
-            deadline5 = time.time() + MANUAL_PSS_TIMEOUT_SECONDS
-            while time.time() < deadline5:
-                pw_info = _read_password_input_value(activity, slot, total_slots)
-                if isinstance(pw_info, dict) and pw_info.get("ready"):
-                    cur_pw = str(pw_info.get("value") or "")
-                    if len(cur_pw) > 5:
-                        sign_info = _find_sign_button(activity, slot, total_slots, lang_code)
-                        if isinstance(sign_info, dict) and sign_info.get("found"):
-                            _wait_random_wt(
-                                wt_min, wt_max, label,
-                                f"Sign [{sign_info.get('lang')}] '{sign_info.get('text')}' (manual pss len={len(cur_pw)})"
-                            )
-                            click_res = _click_sign_button(activity, slot, total_slots, lang_code)
+                        fill_res = _fill_two_word_boxes(activity, slot, total_slots, word1, word2)
+                        if isinstance(fill_res, dict) and fill_res.get("ok"):
+                            next_lbl = fill_res.get("nextLabel", "Next")
+                            _wait_random_wt(wt_min, wt_max, label, f"Next '{next_lbl}' (after words)")
+                            click_res = _click_next_button(activity, slot, total_slots)
                             if isinstance(click_res, dict) and click_res.get("clicked"):
                                 print(
-                                    f"[{label}] Detected manual pss (len={len(cur_pw)}) -> Clicked Sign "
-                                    f"[{click_res.get('lang')}] '{click_res.get('label')}'"
+                                    f"[{label}] Filled '{word1}' | '{word2}' -> Clicked '{click_res.get('label')}'"
                                 )
-                                step5_done = True
+                                step1_done = True
                                 break
+
                 time.sleep(0.45)
 
-        if not step5_done:
-            print(f"[{label}] Timed out on Step 5 (Password / Sign button).")
-            return
+            if not step1_done:
+                print(f"[{label}] Timed out on Step 1 (word boxes / Next).")
+                active = False
+        _sync_step(1, label)
 
-    if exec_mode == "Asyn" and total_slots > 1:
-        print(f"Starting {total_slots} profile(s) in Asynchronous (parallel) mode...")
+        # STEP 2: Date (1-28), Month (1-12 any language), Year (1990-2000) -> Wait WT -> Click Next
+        if active:
+            day_val = random.randint(1, 28)
+            month_val = random.randint(1, 12)
+            year_val = random.randint(1990, 2000)
+            step2_done = False
+            deadline2 = time.time() + PAGE_TIMEOUT_SECONDS
+
+            print(f"[{label}] Step 2: Waiting for Date/Month/Year page -> {day_val}/{month_val}/{year_val}...")
+            while time.time() < deadline2:
+                dmy_res = _select_date_month_year(activity, slot, total_slots, day_val, month_val, year_val)
+                if isinstance(dmy_res, dict) and dmy_res.get("ok"):
+                    next_lbl = dmy_res.get("nextLabel", "Next")
+                    _wait_random_wt(wt_min, wt_max, label, f"Next '{next_lbl}' (after DOB)")
+                    click_res = _click_next_button(activity, slot, total_slots)
+                    if isinstance(click_res, dict) and click_res.get("clicked"):
+                        print(
+                            f"[{label}] Selected DOB: {dmy_res.get('day')} / {dmy_res.get('month')} / {dmy_res.get('year')} "
+                            f"-> Clicked '{click_res.get('label')}'"
+                        )
+                        step2_done = True
+                        break
+
+                time.sleep(0.45)
+
+            if not step2_done:
+                print(f"[{label}] Timed out on Step 2 (Date/Month/Year / Next).")
+                active = False
+        _sync_step(2, label)
+
+        # STEP 3: Lucky NB Input directly above Next button
+        # Lucky NB ON = E-Voult Auto (N -> U) | Lucky NB OFF = Manual detect (> 10 chars)
+        if active:
+            step3_done = False
+            if lucky_nb_on:
+                print(f"[{label}] Step 3 (Lucky NB ON): Claiming top N entry from E-Voult Lucky NB...")
+                deadline3 = time.time() + PAGE_TIMEOUT_SECONDS
+                lnb_idx, lnb_val = claim_next_n_lucky_nb()
+                if not lnb_val:
+                    print(f"[{label}] No 'N' state Lucky NB entry found in E-Voult. Skipping Step 3.")
+                    active = False
+                else:
+                    print(f"[{label}] Claimed Lucky NB (marked N -> U): '{lnb_val}' (idx={lnb_idx})")
+                    while time.time() < deadline3:
+                        fill_res = _fill_input_above_next(activity, slot, total_slots, lnb_val)
+                        if isinstance(fill_res, dict) and fill_res.get("ok"):
+                            next_lbl = fill_res.get("nextLabel", "Next")
+                            _wait_random_wt(wt_min, wt_max, label, f"Next '{next_lbl}' (after Lucky NB)")
+                            click_res = _click_next_button(activity, slot, total_slots)
+                            if isinstance(click_res, dict) and click_res.get("clicked"):
+                                print(f"[{label}] Entered Lucky NB '{lnb_val}' above Next -> Clicked '{click_res.get('label')}'")
+                                step3_done = True
+                                break
+                        time.sleep(0.45)
+            else:
+                print(f"[{label}] Step 3 (Lucky NB OFF): Waiting for manual input (> 10 characters)...")
+                deadline3 = time.time() + MANUAL_LUCKY_NB_TIMEOUT_SECONDS
+                while time.time() < deadline3:
+                    info = _read_input_above_next(activity, slot, total_slots)
+                    if isinstance(info, dict) and info.get("ready"):
+                        cur_val = str(info.get("value") or "").strip()
+                        next_lbl = str(info.get("nextLabel") or "").strip()
+                        if len(cur_val) > 10 and next_lbl:
+                            _wait_random_wt(wt_min, wt_max, label, f"Next '{next_lbl}' (detected len={len(cur_val)})")
+                            click_res = _click_next_button(activity, slot, total_slots)
+                            if isinstance(click_res, dict) and click_res.get("clicked"):
+                                print(f"[{label}] Detected manual input (len={len(cur_val)}) -> Clicked '{click_res.get('label')}'")
+                                step3_done = True
+                                break
+                    time.sleep(0.45)
+
+            if active and not step3_done:
+                print(f"[{label}] Timed out on Step 3 (Lucky NB / input above Next).")
+                active = False
+        _sync_step(3, label)
+
+        # STEP 4: 3 selectors (radio options) -> F=1st (0), M=2nd (1), R=50/50 random -> Wait WT -> Click Next
+        if active:
+            if gender_mode == "F":
+                pick_idx = 0
+            elif gender_mode == "M":
+                pick_idx = 1
+            else:
+                pick_idx = random.randint(0, 1)
+            step4_done = False
+            deadline4 = time.time() + PAGE_TIMEOUT_SECONDS
+
+            print(f"[{label}] Step 4: Waiting for 3 selectors (Mode={gender_mode} -> option #{pick_idx + 1})...")
+            while time.time() < deadline4:
+                sel_res = _select_top_two_radio_and_find_next(activity, slot, total_slots, pick_idx)
+                if isinstance(sel_res, dict) and sel_res.get("ok"):
+                    next_lbl = sel_res.get("nextLabel", "Next")
+                    _wait_random_wt(wt_min, wt_max, label, f"Next '{next_lbl}' (after option #{sel_res.get('selectedIndex')})")
+                    click_res = _click_next_button(activity, slot, total_slots)
+                    if isinstance(click_res, dict) and click_res.get("clicked"):
+                        print(
+                            f"[{label}] Selected option #{sel_res.get('selectedIndex')} (of {sel_res.get('totalFound')}) "
+                            f"-> Clicked '{click_res.get('label')}'"
+                        )
+                        step4_done = True
+                        break
+                time.sleep(0.45)
+
+            if not step4_done:
+                print(f"[{label}] Timed out on Step 4 (3 selectors / Next).")
+                active = False
+        _sync_step(4, label)
+
+        # STEP 5: Password input (pss ON = Log P Auto, pss OFF = Manual > 5 chars) -> Wait WT -> Click Sign
+        if active:
+            step5_done = False
+            if pss_on:
+                try:
+                    log_p_val = str(nexa.log_p.get() or "").strip()
+                except Exception as exc:
+                    print(f"[{label}] Log P read error: {exc}")
+                    log_p_val = ""
+                if not log_p_val:
+                    print(f"[{label}] Step 5 (pss ON): Log P is empty! Skipping Step 5.")
+                    active = False
+                else:
+                    print(f"[{label}] Step 5 (pss ON): Waiting for password field to fill from Log P...")
+                    deadline5 = time.time() + PAGE_TIMEOUT_SECONDS
+                    while time.time() < deadline5:
+                        fill_res = _fill_password_input(activity, slot, total_slots, log_p_val)
+                        if isinstance(fill_res, dict) and fill_res.get("ok"):
+                            sign_info = _find_sign_button(activity, slot, total_slots, lang_code)
+                            if isinstance(sign_info, dict) and sign_info.get("found"):
+                                _wait_random_wt(
+                                    wt_min, wt_max, label,
+                                    f"Sign [{sign_info.get('lang')}] '{sign_info.get('text')}' (after Log P)"
+                                )
+                                click_res = _click_sign_button(activity, slot, total_slots, lang_code)
+                                if isinstance(click_res, dict) and click_res.get("clicked"):
+                                    print(
+                                        f"[{label}] Filled Log P -> Clicked Sign "
+                                        f"[{click_res.get('lang')}] '{click_res.get('label')}'"
+                                    )
+                                    step5_done = True
+                                    break
+                        time.sleep(0.45)
+            else:
+                print(f"[{label}] Step 5 (pss OFF): Waiting for manual password (> 5 characters)...")
+                deadline5 = time.time() + MANUAL_PSS_TIMEOUT_SECONDS
+                while time.time() < deadline5:
+                    pw_info = _read_password_input_value(activity, slot, total_slots)
+                    if isinstance(pw_info, dict) and pw_info.get("ready"):
+                        cur_pw = str(pw_info.get("value") or "")
+                        if len(cur_pw) > 5:
+                            sign_info = _find_sign_button(activity, slot, total_slots, lang_code)
+                            if isinstance(sign_info, dict) and sign_info.get("found"):
+                                _wait_random_wt(
+                                    wt_min, wt_max, label,
+                                    f"Sign [{sign_info.get('lang')}] '{sign_info.get('text')}' (manual pss len={len(cur_pw)})"
+                                )
+                                click_res = _click_sign_button(activity, slot, total_slots, lang_code)
+                                if isinstance(click_res, dict) and click_res.get("clicked"):
+                                    print(
+                                        f"[{label}] Detected manual pss (len={len(cur_pw)}) -> Clicked Sign "
+                                        f"[{click_res.get('lang')}] '{click_res.get('label')}'"
+                                    )
+                                    step5_done = True
+                                    break
+                    time.sleep(0.45)
+
+            if active and not step5_done:
+                print(f"[{label}] Timed out on Step 5 (Password / Sign button).")
+                active = False
+        _sync_step(5, label)
+
+    if total_slots > 1:
+        print(f"Starting {total_slots} profile(s) in step-synchronized parallel mode...")
         threads = []
         for s in created_slots:
             t = threading.Thread(target=run_one_slot, args=(s,), daemon=True)
@@ -2772,13 +2768,9 @@ def main():
             t.start()
         for t in threads:
             t.join()
-    else:
-        if exec_mode == "Asyn" and total_slots == 1:
-            print("Only 1 window selected; running directly.")
-        else:
-            print(f"Starting {total_slots} profile(s) in Synchronous (sequential) mode...")
-        for s in created_slots:
-            run_one_slot(s)
+    elif total_slots == 1:
+        print("Starting 1 profile...")
+        run_one_slot(created_slots[0])
 
     print("Done.")
 
