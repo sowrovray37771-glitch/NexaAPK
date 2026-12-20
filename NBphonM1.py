@@ -31,6 +31,8 @@ DEFAULT_WT = "400-1500"     # Default Wait Time range in ms (e.g. "400-1500" or 
 DEFAULT_LUCKY_NB = True     # Default Lucky NB toggle: True = ON (E-Voult Auto), False = OFF (Manual Detect > 10 chars)
 DEFAULT_PSS = True          # Default pss toggle: True = ON (Log P Auto), False = OFF (Manual Detect > 5 chars)
 DEFAULT_GENDER = "R"        # Selector mode: "F" = 1st, "M" = 2nd, "R" = Random (50/50)
+DEFAULT_PROXY_SENT = True   # Default proxy-sent toggle: True = ON (auto enable & apply Split/Global Proxy), False = OFF
+DEFAULT_5DIGIT_RESENT = 3   # Default 5digit resent loop count (0 = skip, >0 = repeat I -> Resend loop)
 COOKIE_GRACE_SECONDS = 3.5  # Wait time for late cookie popup if form appears first
 PAGE_TIMEOUT_SECONDS = 25.0
 MANUAL_LUCKY_NB_TIMEOUT_SECONDS = 120.0
@@ -210,6 +212,169 @@ SIGN_BUTTON_WORDS = {
     "he": ["הירשם"],
     "hr": ["Registriraj"],
     "sr": ["Региструј"],
+}
+
+
+CONTINUE_BUTTON_WORDS = {
+    "en_US": ("Continue",),
+    "en_GB": ("Continue",),
+    "bn": ("চালিয়ে যান",),
+    "fr": ("Continuer",),
+    "de": ("Weiter",),
+    "es": ("Continuar",),
+    "es_419": ("Continuar",),
+    "pt_BR": ("Continuar",),
+    "pt_PT": ("Continuar",),
+    "it": ("Continua",),
+    "nl": ("Doorgaan",),
+    "tr": ("Devam et",),
+    "pl": ("Kontynuuj",),
+    "ru": ("Продолжить",),
+    "uk": ("Продовжити",),
+    "ar": ("متابعة",),
+    "fa": ("ادامه دهید",),
+    "ur": ("جاری رکھیں",),
+    "hi": ("जारी रखें",),
+    "ne": ("जारी राख्नुहोस्",),
+    "ta": ("தொடரவும்",),
+    "te": ("కొనసాగించండి",),
+    "ml": ("തുടരുക",),
+    "kn": ("ಮುಂದುವರಿಸಿ",),
+    "mr": ("सुरू ठेवा",),
+    "gu": ("ચાલુ રાખો",),
+    "pa": ("ਜਾਰੀ ਰੱਖੋ",),
+    "as": ("আগবাঢ়ক",),
+    "ja": ("続ける",),
+    "ko": ("계속하기",),
+    "zh_CN": ("继续",),
+    "zh_TW": ("繼續",),
+    "id": ("Lanjutkan",),
+    "ms": ("Teruskan",),
+    "vi": ("Tiếp tục",),
+    "th": ("ดำเนินการต่อ",),
+    "fil": ("Magpatuloy",),
+    "sw": ("Endelea",),
+    "af": ("Gaan voort",),
+    "cs": ("Pokračovat",),
+    "sk": ("Pokračovať",),
+    "hu": ("Tovább",),
+    "ro": ("Continuă",),
+    "el": ("Συνέχεια",),
+    "sv": ("Fortsätt",),
+    "nb": ("Fortsett",),
+    "da": ("Fortsæt",),
+    "fi": ("Jatka",),
+    "he": ("המשך",),
+    "hr": ("Nastavi",),
+    "sr": ("Настави",),
+}
+
+I_BUTTON_WORDS = {
+    "en_US": ("I",),
+    "en_GB": ("I",),
+    "bn": ("আমি",),
+    "fr": ("Je",),
+    "de": ("Ich",),
+    "es": ("he",),
+    "es_419": ("recibí",),
+    "pt_BR": ("recebi",),
+    "pt_PT": ("recebi",),
+    "it": ("ho",),
+    "nl": ("Ik",),
+    "tr": ("almadım",),
+    "pl": ("otrzymałem",),
+    "ru": ("Я",),
+    "uk": ("Я",),
+    "ar": ("أتلقَّ",),
+    "fa": ("نکردم",),
+    "ur": ("مجھے",),
+    "hi": ("मुझे",),
+    "ne": ("मैले",),
+    "ta": ("எனக்கு",),
+    "te": ("నాకు",),
+    "ml": ("എനിക്ക്",),
+    "kn": ("ನನಗೆ",),
+    "mr": ("मला",),
+    "gu": ("મને",),
+    "pa": ("ਮੈਨੂੰ",),
+    "as": ("মই",),
+    "ja": ("私",),
+    "ko": ("저는",),
+    "zh_CN": ("我",),
+    "zh_TW": ("我",),
+    "id": ("Saya",),
+    "ms": ("Saya",),
+    "vi": ("Tôi",),
+    "th": ("ฉัน",),
+    "fil": ("ko",),
+    "sw": ("sijapokea",),
+    "af": ("Ek",),
+    "cs": ("mi",),
+    "sk": ("mi",),
+    "hu": ("kaptam",),
+    "ro": ("am",),
+    "el": ("έλαβα",),
+    "sv": ("Jag",),
+    "nb": ("Jeg",),
+    "da": ("Jeg",),
+    "fi": ("En",),
+    "he": ("קיבלתי",),
+    "hr": ("mi",),
+    "sr": ("Ја",),
+}
+
+RESEND_BUTTON_WORDS = {
+    "en_US": ("Resend",),
+    "en_GB": ("Resend",),
+    "bn": ("আবার পাঠান",),
+    "fr": ("Renvoyer",),
+    "de": ("Erneut senden",),
+    "es": ("Reenviar",),
+    "es_419": ("Reenviar",),
+    "pt_BR": ("Reenviar",),
+    "pt_PT": ("Reenviar",),
+    "it": ("Rinvia",),
+    "nl": ("Opnieuw verzenden",),
+    "tr": ("Tekrar gönder",),
+    "pl": ("Wyślij ponownie",),
+    "ru": ("Отправить повторно",),
+    "uk": ("Надіслати повторно",),
+    "ar": ("إعادة إرسال",),
+    "fa": ("ارسال مجدد",),
+    "ur": ("دوبارہ بھیجیں",),
+    "hi": ("फिर से भेजें",),
+    "ne": ("फेरि पठाउनुहोस्",),
+    "ta": ("மீண்டும் அனுப்பு",),
+    "te": ("మళ్లీ పంపండి",),
+    "ml": ("വീണ്ടും അയയ്ക്കുക",),
+    "kn": ("ಮತ್ತೆ ಕಳುಹಿಸಿ",),
+    "mr": ("पुन्हा पाठवा",),
+    "gu": ("ફરીથી મોકલો",),
+    "pa": ("ਦੁਬਾਰਾ ਭੇਜੋ",),
+    "as": ("পুনৰ পঠিয়াওক",),
+    "ja": ("再送信",),
+    "ko": ("재전송",),
+    "zh_CN": ("重新发送",),
+    "zh_TW": ("重新傳送",),
+    "id": ("Kirim ulang",),
+    "ms": ("Hantar semula",),
+    "vi": ("Gửi lại",),
+    "th": ("ส่งอีกครั้ง",),
+    "fil": ("Ipadala muli",),
+    "sw": ("Tuma tena",),
+    "af": ("Stuur weer",),
+    "cs": ("Znovu odeslat",),
+    "sk": ("Znova odoslať",),
+    "hu": ("Újraküldés",),
+    "ro": ("Retrimite",),
+    "el": ("Επαναποστολή",),
+    "sv": ("Skicka igen",),
+    "nb": ("Send på nytt",),
+    "da": ("Send igen",),
+    "fi": ("Lähetä uudelleen",),
+    "he": ("שלח שוב",),
+    "hr": ("Ponovno pošalji",),
+    "sr": ("Поново пошаљи",),
 }
 
 FALLBACK_LANGUAGES = [
@@ -526,6 +691,8 @@ def prompt_setup_gui(activity):
         "lucky_nb_enabled": bool(DEFAULT_LUCKY_NB),
         "pss_enabled": bool(DEFAULT_PSS),
         "gender_mode": str(DEFAULT_GENDER or "R").upper(),
+        "proxy_sent_enabled": bool(DEFAULT_PROXY_SENT),
+        "resent_count": str(max(0, int(DEFAULT_5DIGIT_RESENT))),
         "lang_label": selected_entry[0],
         "lang_code": selected_entry[1],
         "advanced_enabled": init_adv["enabled"],
@@ -791,6 +958,70 @@ def prompt_setup_gui(activity):
                 chip.setOnClickListener(lg)
 
             refresh_gender_ui()
+
+
+            # 3c) proxy-sent Toggle Row (Default ON)
+            proxy_row = LinearLayout(activity)
+            proxy_row.setOrientation(LinearLayout.HORIZONTAL)
+            proxy_row.setGravity(Gravity.CENTER_VERTICAL)
+            proxy_row_params = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+            proxy_row_params.topMargin = int(8 * dp)
+            proxy_row.setLayoutParams(proxy_row_params)
+
+            proxy_title = TextView(activity)
+            proxy_title.setText("proxy-sent:")
+            proxy_title.setTypeface(Typeface.DEFAULT_BOLD)
+            proxy_title.setLayoutParams(LayoutParams(0, LayoutParams.WRAP_CONTENT, float(1.0)))
+            proxy_row.addView(proxy_title)
+
+            proxy_toggle_btn = TextView(activity)
+            proxy_toggle_btn.setLayoutParams(
+                LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+            )
+            proxy_row.addView(proxy_toggle_btn)
+            root.addView(proxy_row)
+
+            def refresh_proxy_ui():
+                if state["proxy_sent_enabled"]:
+                    proxy_toggle_btn.setText("ON")
+                    style_chip(proxy_toggle_btn, True)
+                else:
+                    proxy_toggle_btn.setText("OFF")
+                    style_chip(proxy_toggle_btn, False)
+
+            def on_toggle_proxy(_v):
+                state["proxy_sent_enabled"] = not state["proxy_sent_enabled"]
+                refresh_proxy_ui()
+
+            l_proxy = _ViewClick(on_toggle_proxy)
+            keep_refs.append(l_proxy)
+            proxy_toggle_btn.setOnClickListener(l_proxy)
+            refresh_proxy_ui()
+
+            # 3d) 5digit resent Input Row (Default 3)
+            resent_row = LinearLayout(activity)
+            resent_row.setOrientation(LinearLayout.HORIZONTAL)
+            resent_row.setGravity(Gravity.CENTER_VERTICAL)
+            resent_row_params = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+            resent_row_params.topMargin = int(6 * dp)
+            resent_row.setLayoutParams(resent_row_params)
+
+            resent_label = TextView(activity)
+            resent_label.setText("5digit resent:")
+            resent_label.setTypeface(Typeface.DEFAULT_BOLD)
+            resent_label.setPadding(0, 0, int(10 * dp), 0)
+            resent_row.addView(resent_label)
+
+            resent_input = EditText(activity)
+            resent_input.setHint("0 or more (default 3)")
+            resent_input.setSingleLine(True)
+            resent_input.setInputType(InputType.TYPE_CLASS_NUMBER)
+            resent_input.setText(str(state["resent_count"]))
+            resent_input.setLayoutParams(
+                LayoutParams(0, LayoutParams.WRAP_CONTENT, float(1.0))
+            )
+            resent_row.addView(resent_input)
+            root.addView(resent_row)
 
             # 4) Advanced Split Mode Toggle Row
             adv_row = LinearLayout(activity)
@@ -1110,6 +1341,8 @@ def prompt_setup_gui(activity):
                 state[f"ua_{state['ua_slot']}"] = str(ua_input.getText().toString()).strip()
                 state["user_agent"] = state[f"ua_{state['ua_slot']}"]
                 state["wt"] = str(wt_input.getText().toString()).strip() or DEFAULT_WT
+                _raw_rc = str(resent_input.getText().toString()).strip()
+                state["resent_count"] = _raw_rc if _raw_rc.isdigit() else str(max(0, int(DEFAULT_5DIGIT_RESENT)))
 
             def on_cancel(dialog, which):
                 state["submitted"] = False
@@ -2382,6 +2615,293 @@ def _fill_password_input(activity, slot, total_slots, pw_value):
     return _eval_js_for_slot(activity, slot, total_slots, js)
 
 
+
+def _ordered_dict_entries(word_dict, lang_code):
+    """Return ordered list of [lang_key, word] from a language dictionary with selected language prioritized."""
+    base = (lang_code or "en").replace("-", "_").lower()
+    base_short = base.split("_")[0]
+    ordered = []
+    seen = set()
+
+    for k, words in word_dict.items():
+        kl = k.lower()
+        if kl == base or kl == base_short or kl.split("_")[0] == base_short:
+            for w in words:
+                item = (k, w)
+                if item not in seen:
+                    ordered.append([k, w])
+                    seen.add(item)
+
+    for k, words in word_dict.items():
+        for w in words:
+            item = (k, w)
+            if item not in seen:
+                ordered.append([k, w])
+                seen.add(item)
+
+    return ordered
+
+
+def _find_word_button(activity, slot, total_slots, word_dict, lang_code):
+    """Find any visible button/link matching any word in word_dict."""
+    entries_json = json.dumps(_ordered_dict_entries(word_dict, lang_code), ensure_ascii=False)
+    js = f"""
+    const entries = {entries_json};
+    function norm(s) {{
+        return String(s || '')
+            .replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'")
+            .replace(/\u00A0/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toLowerCase();
+    }}
+    function isVisible(el) {{
+        if (!el) return false;
+        const style = window.getComputedStyle(el);
+        if (!style || style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity || '1') === 0) {{
+            return false;
+        }}
+        const r = el.getBoundingClientRect();
+        return r.width > 10 && r.height > 10;
+    }}
+    function getLabel(el) {{
+        return (
+            el.innerText ||
+            el.textContent ||
+            el.value ||
+            el.getAttribute('aria-label') ||
+            ''
+        ).replace(/\s+/g, ' ').trim();
+    }}
+    function matchesWord(textNorm, targetNorm) {{
+        if (!textNorm || !targetNorm) return false;
+        if (textNorm === targetNorm) return true;
+        if (targetNorm.length <= 2) {{
+            const escaped = targetNorm.replace(/[.*+?^${{}}()|[\]\\]/g, '\\$&');
+            return new RegExp('(^|\\s|[^a-zA-Z0-9])' + escaped + '(\\s|[^a-zA-Z0-9]|$)', 'i').test(textNorm);
+        }}
+        return textNorm.includes(targetNorm);
+    }}
+
+    const selector = 'button, [role="button"], input[type="submit"], input[type="button"], a, div[tabindex], span[tabindex]';
+    const candidates = Array.from(document.querySelectorAll(selector));
+
+    for (const [lang, word] of entries) {{
+        const target = norm(word);
+        if (!target) continue;
+        let best = null;
+        let bestLen = 99999;
+
+        for (const el of candidates) {{
+            if (!isVisible(el)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.height > 160) continue;
+            const raw = getLabel(el);
+            if (!raw || raw.length > 100) continue;
+            const n = norm(raw);
+            if (matchesWord(n, target)) {{
+                if (raw.length < bestLen) {{
+                    best = el;
+                    bestLen = raw.length;
+                }}
+            }}
+        }}
+
+        if (best) {{
+            const clickEl = best.closest('button, [role="button"], input[type="submit"], input[type="button"], a') || best;
+            return {{ found: true, lang: lang, word: word, text: getLabel(clickEl) || getLabel(best) }};
+        }}
+    }}
+    return {{ found: false, readyState: document.readyState }};
+    """
+    return _eval_js_for_slot(activity, slot, total_slots, js)
+
+
+def _click_word_button(activity, slot, total_slots, word_dict, lang_code):
+    """Click the visible button/link matching any word in word_dict."""
+    entries_json = json.dumps(_ordered_dict_entries(word_dict, lang_code), ensure_ascii=False)
+    js = f"""
+    const entries = {entries_json};
+    function norm(s) {{
+        return String(s || '')
+            .replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'")
+            .replace(/\u00A0/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toLowerCase();
+    }}
+    function isVisible(el) {{
+        if (!el) return false;
+        const style = window.getComputedStyle(el);
+        if (!style || style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity || '1') === 0) {{
+            return false;
+        }}
+        const r = el.getBoundingClientRect();
+        return r.width > 10 && r.height > 10;
+    }}
+    function getLabel(el) {{
+        return (
+            el.innerText ||
+            el.textContent ||
+            el.value ||
+            el.getAttribute('aria-label') ||
+            ''
+        ).replace(/\s+/g, ' ').trim();
+    }}
+    function matchesWord(textNorm, targetNorm) {{
+        if (!textNorm || !targetNorm) return false;
+        if (textNorm === targetNorm) return true;
+        if (targetNorm.length <= 2) {{
+            const escaped = targetNorm.replace(/[.*+?^${{}}()|[\]\\]/g, '\\$&');
+            return new RegExp('(^|\\s|[^a-zA-Z0-9])' + escaped + '(\\s|[^a-zA-Z0-9]|$)', 'i').test(textNorm);
+        }}
+        return textNorm.includes(targetNorm);
+    }}
+
+    const selector = 'button, [role="button"], input[type="submit"], input[type="button"], a, div[tabindex], span[tabindex]';
+    const candidates = Array.from(document.querySelectorAll(selector));
+
+    for (const [lang, word] of entries) {{
+        const target = norm(word);
+        if (!target) continue;
+        let best = null;
+        let bestLen = 99999;
+
+        for (const el of candidates) {{
+            if (!isVisible(el)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.height > 160) continue;
+            const raw = getLabel(el);
+            if (!raw || raw.length > 100) continue;
+            const n = norm(raw);
+            if (matchesWord(n, target)) {{
+                if (raw.length < bestLen) {{
+                    best = el;
+                    bestLen = raw.length;
+                }}
+            }}
+        }}
+
+        if (best) {{
+            const clickEl = best.closest('button, [role="button"], input[type="submit"], input[type="button"], a') || best;
+            const text = getLabel(clickEl) || getLabel(best);
+            clickEl.scrollIntoView({{ block: 'center', inline: 'center' }});
+            clickEl.click();
+            return {{ clicked: true, lang: lang, word: word, label: text }};
+        }}
+    }}
+    return {{ clicked: false, reason: 'Button not found' }};
+    """
+    return _eval_js_for_slot(activity, slot, total_slots, js)
+
+
+def _select_bottom_radio_and_find_continue(activity, slot, total_slots, lang_code):
+    """Find 2 visible radio selectors sorted top-to-bottom, click the bottom (2nd) one, and verify Continue button."""
+    entries_json = json.dumps(_ordered_dict_entries(CONTINUE_BUTTON_WORDS, lang_code), ensure_ascii=False)
+    js = f"""
+    const entries = {entries_json};
+    function norm(s) {{
+        return String(s || '')
+            .replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'")
+            .replace(/\u00A0/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toLowerCase();
+    }}
+    function isVisible(el) {{
+        if (!el) return false;
+        const style = window.getComputedStyle(el);
+        if (!style || style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity || '1') === 0) {{
+            return false;
+        }}
+        const r = el.getBoundingClientRect();
+        return r.width > 6 && r.height > 6;
+    }}
+    function getLabel(el) {{
+        return (
+            el.innerText ||
+            el.textContent ||
+            el.value ||
+            el.getAttribute('aria-label') ||
+            ''
+        ).replace(/\s+/g, ' ').trim();
+    }}
+
+    let options = Array.from(document.querySelectorAll('input[type="radio"]')).filter(
+        el => !el.disabled && (isVisible(el) || (el.closest('label') && isVisible(el.closest('label'))))
+    );
+    if (options.length < 2) {{
+        const ariaRadios = Array.from(document.querySelectorAll('[role="radio"]')).filter(el => isVisible(el));
+        if (ariaRadios.length >= 2) {{
+            options = ariaRadios;
+        }}
+    }}
+
+    if (options.length < 2) {{
+        return {{ ok: false, reason: 'Waiting for 2 radio selectors', count: options.length, readyState: document.readyState }};
+    }}
+
+    const sorted = options.slice().sort((a, b) => {{
+        const ea = (isVisible(a) ? a : (a.closest('label') || a)).getBoundingClientRect();
+        const eb = (isVisible(b) ? b : (b.closest('label') || b)).getBoundingClientRect();
+        return ea.top - eb.top;
+    }});
+
+    const chosen = sorted[sorted.length - 1];
+    const clickEl = chosen.closest('label') || chosen;
+    if (clickEl.scrollIntoView) {{
+        clickEl.scrollIntoView({{ block: 'center', inline: 'center' }});
+    }}
+    clickEl.click();
+    if (chosen.tagName === 'INPUT' && chosen.type === 'radio') {{
+        chosen.checked = true;
+        chosen.dispatchEvent(new Event('input', {{ bubbles: true }}));
+        chosen.dispatchEvent(new Event('change', {{ bubbles: true }}));
+    }}
+
+    const btnSelector = 'button, [role="button"], input[type="submit"], input[type="button"], a, div[tabindex], span[tabindex]';
+    const candidates = Array.from(document.querySelectorAll(btnSelector));
+    let contLabel = '';
+    for (const [lang, word] of entries) {{
+        const target = norm(word);
+        if (!target) continue;
+        for (const el of candidates) {{
+            if (!isVisible(el)) continue;
+            const raw = getLabel(el);
+            if (!raw || raw.length > 60) continue;
+            const n = norm(raw);
+            if (n === target || n.includes(target)) {{
+                contLabel = raw;
+                break;
+            }}
+        }}
+        if (contLabel) break;
+    }}
+
+    return {{
+        ok: Boolean(contLabel),
+        totalFound: sorted.length,
+        continueLabel: contLabel
+    }};
+    """
+    return _eval_js_for_slot(activity, slot, total_slots, js)
+
+
+def _apply_split_proxy_background(slots):
+    """Enable proxy preference for each created profile and apply the Global/Split Proxy silently."""
+    for slot in slots:
+        pid = slot["profile_id"]
+        try:
+            nexa.proxy.set_enabled(pid, True)
+        except Exception as exc:
+            print(f"[{slot['label']}] Proxy enable warning: {exc}")
+    try:
+        res = nexa.proxy.apply()
+        print(f"proxy-sent (ON): Background proxy apply result -> {res}")
+    except Exception as exc:
+        print(f"proxy-sent (ON): Proxy apply error -> {exc}")
+
+
 def _apply_language_and_load(pid, lang_code, link, user_agent=""):
     """Apply User-Agent (if set) and language, wait for WebView recreation, then load URL reliably."""
     p = nexa.profile(pid)
@@ -2435,9 +2955,14 @@ def main():
     lucky_nb_on = bool(cfg.get("lucky_nb_enabled", True))
     pss_on = bool(cfg.get("pss_enabled", True))
     gender_mode = str(cfg.get("gender_mode", DEFAULT_GENDER) or "R").upper()
+    proxy_sent_on = bool(cfg.get("proxy_sent_enabled", DEFAULT_PROXY_SENT))
+    try:
+        resent_count = max(0, int(str(cfg.get("resent_count", DEFAULT_5DIGIT_RESENT)).strip()))
+    except Exception:
+        resent_count = max(0, int(DEFAULT_5DIGIT_RESENT))
     lang_code = str(cfg.get("lang_code", "fr-FR") or "fr-FR").strip()
     user_agent = str(cfg.get("user_agent", "") or "").strip()
-    print(f"Mode: Step-Sync Parallel | WT: {wt_min}ms-{wt_max}ms | Lucky NB: {'ON' if lucky_nb_on else 'OFF'} | pss: {'ON' if pss_on else 'OFF'} | Gen: {gender_mode} | Lang: {lang_code} | UA: {'Custom' if user_agent else 'Default'}")
+    print(f"Mode: Step-Sync Parallel | WT: {wt_min}ms-{wt_max}ms | Lucky NB: {'ON' if lucky_nb_on else 'OFF'} | pss: {'ON' if pss_on else 'OFF'} | Gen: {gender_mode} | proxy-sent: {'ON' if proxy_sent_on else 'OFF'} | 5digit resent: {resent_count} | Lang: {lang_code} | UA: {'Custom' if user_agent else 'Default'}")
 
     created_slots = []
 
@@ -2494,6 +3019,9 @@ def main():
             except Exception as exc:
                 print(f"External floating note: {exc}")
 
+    if proxy_sent_on and created_slots:
+        _apply_split_proxy_background(created_slots)
+
     total_slots = len(created_slots)
 
     # Step-by-step barrier helper so all profiles finish each step together.
@@ -2505,7 +3033,11 @@ def main():
         3: threading.Barrier(total_slots),
         4: threading.Barrier(total_slots),
         5: threading.Barrier(total_slots),
+        6: threading.Barrier(total_slots),
     }
+    for _r in range(1, resent_count + 1):
+        step_barriers[f"7_{_r}_i"] = threading.Barrier(total_slots)
+        step_barriers[f"7_{_r}_r"] = threading.Barrier(total_slots)
 
     def _sync_step(step_num, label):
         if total_slots <= 1:
@@ -2758,6 +3290,86 @@ def main():
                 print(f"[{label}] Timed out on Step 5 (Password / Sign button).")
                 active = False
         _sync_step(5, label)
+
+        # STEP 6: 2 selectors -> click bottom (2nd) -> Wait WT -> Click Continue
+        if active:
+            step6_done = False
+            deadline6 = time.time() + PAGE_TIMEOUT_SECONDS
+            print(f"[{label}] Step 6: Waiting for 2 selectors -> bottom option & Continue...")
+            while time.time() < deadline6:
+                sel_res = _select_bottom_radio_and_find_continue(activity, slot, total_slots, lang_code)
+                if isinstance(sel_res, dict) and sel_res.get("ok"):
+                    cont_lbl = sel_res.get("continueLabel", "Continue")
+                    _wait_random_wt(wt_min, wt_max, label, f"Continue '{cont_lbl}' (after bottom selector)")
+                    click_res = _click_word_button(activity, slot, total_slots, CONTINUE_BUTTON_WORDS, lang_code)
+                    if isinstance(click_res, dict) and click_res.get("clicked"):
+                        print(
+                            f"[{label}] Selected bottom option (of {sel_res.get('totalFound')}) "
+                            f"-> Clicked Continue [{click_res.get('lang')}] '{click_res.get('label')}'"
+                        )
+                        step6_done = True
+                        break
+                time.sleep(0.45)
+
+            if not step6_done:
+                print(f"[{label}] Timed out on Step 6 (2 selectors / Continue).")
+                active = False
+        _sync_step(6, label)
+
+        # STEP 7: 5digit resent loop (I button -> Resend button) x resent_count
+        if resent_count > 0:
+            for r_idx in range(1, resent_count + 1):
+                if active:
+                    i_done = False
+                    deadline_i = time.time() + PAGE_TIMEOUT_SECONDS
+                    print(f"[{label}] Step 7 ({r_idx}/{resent_count}): Waiting for 'I' button...")
+                    while time.time() < deadline_i:
+                        i_info = _find_word_button(activity, slot, total_slots, I_BUTTON_WORDS, lang_code)
+                        if isinstance(i_info, dict) and i_info.get("found"):
+                            _wait_random_wt(
+                                wt_min, wt_max, label,
+                                f"I [{i_info.get('lang')}] '{i_info.get('text')}' (round {r_idx}/{resent_count})"
+                            )
+                            click_i = _click_word_button(activity, slot, total_slots, I_BUTTON_WORDS, lang_code)
+                            if isinstance(click_i, dict) and click_i.get("clicked"):
+                                print(
+                                    f"[{label}] Round {r_idx}/{resent_count}: Clicked I "
+                                    f"[{click_i.get('lang')}] '{click_i.get('label')}'"
+                                )
+                                i_done = True
+                                break
+                        time.sleep(0.45)
+
+                    if not i_done:
+                        print(f"[{label}] Timed out on Step 7 round {r_idx}/{resent_count} ('I' button).")
+                        active = False
+                _sync_step(f"7_{r_idx}_i", label)
+
+                if active:
+                    r_done = False
+                    deadline_r = time.time() + PAGE_TIMEOUT_SECONDS
+                    print(f"[{label}] Step 7 ({r_idx}/{resent_count}): Waiting for 'Resend' button...")
+                    while time.time() < deadline_r:
+                        r_info = _find_word_button(activity, slot, total_slots, RESEND_BUTTON_WORDS, lang_code)
+                        if isinstance(r_info, dict) and r_info.get("found"):
+                            _wait_random_wt(
+                                wt_min, wt_max, label,
+                                f"Resend [{r_info.get('lang')}] '{r_info.get('text')}' (round {r_idx}/{resent_count})"
+                            )
+                            click_r = _click_word_button(activity, slot, total_slots, RESEND_BUTTON_WORDS, lang_code)
+                            if isinstance(click_r, dict) and click_r.get("clicked"):
+                                print(
+                                    f"[{label}] Round {r_idx}/{resent_count}: Clicked Resend "
+                                    f"[{click_r.get('lang')}] '{click_r.get('label')}'"
+                                )
+                                r_done = True
+                                break
+                        time.sleep(0.45)
+
+                    if not r_done:
+                        print(f"[{label}] Timed out on Step 7 round {r_idx}/{resent_count} ('Resend' button).")
+                        active = False
+                _sync_step(f"7_{r_idx}_r", label)
 
     if total_slots > 1:
         print(f"Starting {total_slots} profile(s) in step-synchronized parallel mode...")
