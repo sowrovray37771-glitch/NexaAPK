@@ -232,7 +232,12 @@ ADMINS = {'Sakil': {'role': 'power_admin',
                                 {'device_id': 'DEMO000000000030',
                                  'date': '2027-01-15',
                                  'time': '14:00',
-                                 'name': 'Direct Admin 5 Demo Device 2'}]}}
+                                 'name': 'Direct Admin 5 Demo Device 2'}]},
+ 'shuvo': {'role': 'admin',
+           'parent': 'Sakil',
+           'expiry': '2027-01-16 23:59',
+           'max_devices': 10,
+           'devices': []}}
 # === END MANAGED DATA ===
 
 CHANNEL_URL = "https://t.me/auranumberbot"
