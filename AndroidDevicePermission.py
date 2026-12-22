@@ -36,39 +36,26 @@ from java import jclass, dynamic_proxy
 MASTER_KEY = "PREYONKORNEXATRIAL"
 MASTER_EXPIRY = "2026-12-20 11:59 PM"
 
-ADMINS = {
-    "sumon": {
-        "expiry": "2026-12-27 15:30",
-        "max_devices": 11,
-        "devices": [
-            {
-                "device_id": "410728cb4351e78c",
-                "date": "2027-01-15",
-                "time": "14:00",
-                "name": "Device 1",
-            },
-            {
-                "device_id": "410728ch4351e78c",
-                "date": "2027-01-15",
-                "time": "14:00",
-                "name": "Device 2",
-            },
-        ],
-    },
-
-    "kamolhasan12": {
-        "expiry": "2026-12-27 15:30",
-        "max_devices": 10,
-        "devices": [
-            {
-                "device_id": "410728uj4351e78c",
-                "date": "2027-01-15",
-                "time": "14:00",
-                "name": "Device 3",
-            },
-        ],
-    },
-}
+ADMINS = {'sumon': {'expiry': '2026-12-27 15:30',
+           'max_devices': 11,
+           'devices': [{'device_id': '410728cb4351e78c',
+                        'date': '2027-01-15',
+                        'time': '14:00',
+                        'name': 'Device 1'},
+                       {'device_id': '410728ch4351e78c',
+                        'date': '2027-01-15',
+                        'time': '14:00',
+                        'name': 'Device 2'}]},
+ 'kamolhasan12': {'expiry': '2026-12-27 15:30',
+                  'max_devices': 10,
+                  'devices': [{'device_id': '410728uj4351e78c',
+                               'date': '2027-01-15',
+                               'time': '14:00',
+                               'name': 'Device 3'},
+                              {'name': 'newdevice',
+                               'device_id': '3dad1d313d1cef0c',
+                               'date': '2026-12-27',
+                               'time': '12:20'}]}}
 
 # === END MANAGED DATA ===
 
