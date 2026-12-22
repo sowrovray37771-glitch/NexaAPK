@@ -34,11 +34,11 @@ from java import jclass, dynamic_proxy
 # === BEGIN MANAGED DATA ===
 
 MASTER_KEY = "PREYONKORNEXATRIAL"
-MASTER_EXPIRY = "2026-12-20 11:59 PM"
+MASTER_EXPIRY = "2026-12-25 11:59 PM"
 
 ADMINS = {'sumon': {'expiry': '2026-12-27 15:30',
            'max_devices': 11,
-           'devices': [{'device_id': '410728cb4351e78c',
+           'devices': [{'device_id':# '410728cb4351e78c',
                         'date': '2027-01-15',
                         'time': '14:00',
                         'name': 'Device 1'},
