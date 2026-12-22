@@ -14,7 +14,7 @@ LOCK_API_VERSION = 1
 # === BEGIN MANAGED DATA ===
 MASTER_KEY = "PREYONKORNEXATRIAL"
 MASTER_EXPIRY = "2026-12-20 11:59 PM"
-ADMINS = {'sumon': {'expiry': '2026-12-27 15:30',
+ADMINS = {'sowrov01': {'expiry': '2026-12-27 15:30',
            'max_devices': 5,
            'devices': [{'device_id': '410728cb4351e78c',
                         'date': '2027-01-15',
@@ -36,7 +36,37 @@ ADMINS = {'sumon': {'expiry': '2026-12-27 15:30',
                         'device_id': 'fae7340723481634',
                         'date': '2026-12-25',
                         'time': '00:32'}]},
- 'kamolhasan12': {'expiry': '2026-12-27 15:30',
+ 'kamrul02': {'expiry': '2026-12-27 15:30',
+                  'max_devices': 10,
+                  'devices': [{'device_id': '410728uj4351e78c',
+                               'date': '2027-01-15',
+                               'time': '14:00',
+                               'name': 'Device 3'}]}}
+ 'Anukul03': {'expiry': '2026-12-27 15:30',
+                  'max_devices': 10,
+                  'devices': [{'device_id': '410728uj4351e78c',
+                               'date': '2027-01-15',
+                               'time': '14:00',
+                               'name': 'Device 3'}]}}
+ 'gouranggo04': {'expiry': '2026-12-27 15:30',
+                  'max_devices': 10,
+                  'devices': [{'device_id': '410728uj4351e78c',
+                               'date': '2027-01-15',
+                               'time': '14:00',
+                               'name': 'Device 3'}]}}
+ 'shakil05': {'expiry': '2026-12-27 15:30',
+                  'max_devices': 10,
+                  'devices': [{'device_id': '410728uj4351e78c',
+                               'date': '2027-01-15',
+                               'time': '14:00',
+                               'name': 'Device 3'}]}}
+ 'admin06': {'expiry': '2026-12-27 15:30',
+                  'max_devices': 10,
+                  'devices': [{'device_id': '410728uj4351e78c',
+                               'date': '2027-01-15',
+                               'time': '14:00',
+                               'name': 'Device 3'}]}}
+ 'admin07': {'expiry': '2026-12-27 15:30',
                   'max_devices': 10,
                   'devices': [{'device_id': '410728uj4351e78c',
                                'date': '2027-01-15',
