@@ -12,169 +12,227 @@ from java import jclass, dynamic_proxy
 LOCK_API_VERSION = 1
 
 # === BEGIN MANAGED DATA ===
+OWNER_USERNAME = 'NexaBrowser'
+POWER_ADMIN_ROLE = "power_admin"
+ADMIN_ROLE = "admin"
+
+# Master Trial: checked before any Android ID lookup.
+# Keep MASTER_KEY and MASTER_EXPIRY as the global trial settings.
 MASTER_KEY = "PREYONKORNEXATRIAL"
 MASTER_EXPIRY = "2026-12-20 11:59 PM"
 
-# Demo records only: replace demo Android IDs with real IDs before granting access.
-# Add more admin entries inside ADMINS; there is no fixed admin-count limit.
-ADMINS = {'sowrov01': {'expiry': '2026-12-27 15:30',
-              'max_devices': 20,
-              'devices': [{'device_id': '410728cb4351e78c',
-                           'date': '2027-01-15',
-                           'time': '14:00',
-                           'name': 'Demo Device 1'},
-                          {'name': 'clone 1',
-                           'device_id': '3dad1d313d1cef0c',
-                           'date': '2026-12-24',
-                           'time': '00:58'},
-                          {'name': 'clone 2',
-                           'device_id': 'd42e5465b048523e',
-                           'date': '2026-12-27',
-                           'time': '00:59'}]},
- 'kamrul02': {'expiry': '2026-12-27 15:30',
-              'max_devices': 10,
-              'devices': [{'device_id': 'demo000000000003',
-                           'date': '2027-01-15',
-                           'time': '14:00',
-                           'name': 'Demo Device 1'},
-                          {'device_id': 'demo000000000004',
-                           'date': '2027-01-15',
-                           'time': '14:00',
-                           'name': 'Demo Device 2'}]},
- 'gourango03': {'expiry': '2026-12-27 15:30',
-                'max_devices': 10,
-                'devices': [{'device_id': 'demo000000000005',
-                             'date': '2027-01-15',
-                             'time': '14:00',
-                             'name': 'Demo Device 1'},
-                            {'device_id': 'demo000000000006',
-                             'date': '2027-01-15',
-                             'time': '14:00',
-                             'name': 'Demo Device 2'}]},
- 'anukul04': {'expiry': '2026-12-27 15:30',
-              'max_devices': 20,
-              'devices': [{'device_id': 'demo000000000007',
-                           'date': '2027-01-15',
-                           'time': '14:00',
-                           'name': 'Demo Device 1'},
-                          {'device_id': 'demo000000000008',
-                           'date': '2027-01-15',
-                           'time': '14:00',
-                           'name': 'Demo Device 2'},
-                          {'name': 'hudai',
-                           'device_id': '3dad1d313d1cef0c',
-                           'date': '2026-12-25',
-                           'time': '06:02'}]},
- 'biplob05': {'expiry': '2026-12-27 15:30',
+# Demo hierarchy: 5 Power Admins, 10 child Admins, 5 direct Admins, 30 demo devices.
+# Add more records to ADMINS as needed. max_admins=None means unlimited child Admins.
+ADMINS = {'Sakil': {'role': 'power_admin',
+           'parent': 'NexaBrowser',
+           'expiry': '2026-12-27 15:30',
+           'max_admins': None,
+           'max_devices': 0,
+           'devices': []},
+ 'sakil_admin01': {'role': 'admin',
+                   'parent': 'Sakil',
+                   'expiry': '2026-12-27 15:30',
                    'max_devices': 2,
-                   'devices': [{'device_id': 'demo000000000009',
+                   'devices': [{'device_id': 'DEMO000000000001',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 1'},
-                               {'device_id': 'demo000000000010',
+                                'name': 'Sakil Demo Device 1'},
+                               {'device_id': 'DEMO000000000002',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 2'}]},
- 'demo_admin_06': {'expiry': '2026-12-27 15:30',
+                                'name': 'Sakil Demo Device 2'}]},
+ 'sakil_admin02': {'role': 'admin',
+                   'parent': 'Sakil',
+                   'expiry': '2026-12-27 15:30',
                    'max_devices': 2,
-                   'devices': [{'device_id': 'demo000000000011',
+                   'devices': [{'device_id': 'DEMO000000000003',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 1'},
-                               {'device_id': 'demo000000000012',
+                                'name': 'Sakil Demo Device 1'},
+                               {'device_id': 'DEMO000000000004',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 2'}]},
- 'demo_admin_07': {'expiry': '2026-12-27 15:30',
+                                'name': 'Sakil Demo Device 2'}]},
+ 'Rafi': {'role': 'power_admin',
+          'parent': 'NexaBrowser',
+          'expiry': '2026-12-27 15:30',
+          'max_admins': None,
+          'max_devices': 0,
+          'devices': []},
+ 'rafi_admin01': {'role': 'admin',
+                  'parent': 'Rafi',
+                  'expiry': '2026-12-27 15:30',
+                  'max_devices': 2,
+                  'devices': [{'device_id': 'DEMO000000000005',
+                               'date': '2027-01-15',
+                               'time': '14:00',
+                               'name': 'Rafi Demo Device 1'},
+                              {'device_id': 'DEMO000000000006',
+                               'date': '2027-01-15',
+                               'time': '14:00',
+                               'name': 'Rafi Demo Device 2'}]},
+ 'rafi_admin02': {'role': 'admin',
+                  'parent': 'Rafi',
+                  'expiry': '2026-12-27 15:30',
+                  'max_devices': 2,
+                  'devices': [{'device_id': 'DEMO000000000007',
+                               'date': '2027-01-15',
+                               'time': '14:00',
+                               'name': 'Rafi Demo Device 1'},
+                              {'device_id': 'DEMO000000000008',
+                               'date': '2027-01-15',
+                               'time': '14:00',
+                               'name': 'Rafi Demo Device 2'}]},
+ 'Nabil': {'role': 'power_admin',
+           'parent': 'NexaBrowser',
+           'expiry': '2026-12-27 15:30',
+           'max_admins': None,
+           'max_devices': 0,
+           'devices': []},
+ 'nabil_admin01': {'role': 'admin',
+                   'parent': 'Nabil',
+                   'expiry': '2026-12-27 15:30',
                    'max_devices': 2,
-                   'devices': [{'device_id': 'demo000000000013',
+                   'devices': [{'device_id': 'DEMO000000000009',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 1'},
-                               {'device_id': 'demo000000000014',
+                                'name': 'Nabil Demo Device 1'},
+                               {'device_id': 'DEMO000000000010',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 2'}]},
- 'demo_admin_08': {'expiry': '2026-12-27 15:30',
+                                'name': 'Nabil Demo Device 2'}]},
+ 'nabil_admin02': {'role': 'admin',
+                   'parent': 'Nabil',
+                   'expiry': '2026-12-27 15:30',
                    'max_devices': 2,
-                   'devices': [{'device_id': 'demo000000000015',
+                   'devices': [{'device_id': 'DEMO000000000011',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 1'},
-                               {'device_id': 'demo000000000016',
+                                'name': 'Nabil Demo Device 1'},
+                               {'device_id': 'DEMO000000000012',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 2'}]},
- 'demo_admin_09': {'expiry': '2026-12-27 15:30',
+                                'name': 'Nabil Demo Device 2'}]},
+ 'Fahim': {'role': 'power_admin',
+           'parent': 'NexaBrowser',
+           'expiry': '2026-12-27 15:30',
+           'max_admins': None,
+           'max_devices': 0,
+           'devices': []},
+ 'fahim_admin01': {'role': 'admin',
+                   'parent': 'Fahim',
+                   'expiry': '2026-12-27 15:30',
                    'max_devices': 2,
-                   'devices': [{'device_id': 'demo000000000017',
+                   'devices': [{'device_id': 'DEMO000000000013',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 1'},
-                               {'device_id': 'demo000000000018',
+                                'name': 'Fahim Demo Device 1'},
+                               {'device_id': 'DEMO000000000014',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 2'}]},
- 'demo_admin_10': {'expiry': '2026-12-27 15:30',
+                                'name': 'Fahim Demo Device 2'}]},
+ 'fahim_admin02': {'role': 'admin',
+                   'parent': 'Fahim',
+                   'expiry': '2026-12-27 15:30',
                    'max_devices': 2,
-                   'devices': [{'device_id': 'demo000000000019',
+                   'devices': [{'device_id': 'DEMO000000000015',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 1'},
-                               {'device_id': 'demo000000000020',
+                                'name': 'Fahim Demo Device 1'},
+                               {'device_id': 'DEMO000000000016',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 2'}]},
- 'demo_admin_11': {'expiry': '2026-12-27 15:30',
+                                'name': 'Fahim Demo Device 2'}]},
+ 'Imran': {'role': 'power_admin',
+           'parent': 'NexaBrowser',
+           'expiry': '2026-12-27 15:30',
+           'max_admins': None,
+           'max_devices': 0,
+           'devices': []},
+ 'imran_admin01': {'role': 'admin',
+                   'parent': 'Imran',
+                   'expiry': '2026-12-27 15:30',
                    'max_devices': 2,
-                   'devices': [{'device_id': 'demo000000000021',
+                   'devices': [{'device_id': 'DEMO000000000017',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 1'},
-                               {'device_id': 'demo000000000022',
+                                'name': 'Imran Demo Device 1'},
+                               {'device_id': 'DEMO000000000018',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 2'}]},
- 'demo_admin_12': {'expiry': '2026-12-27 15:30',
+                                'name': 'Imran Demo Device 2'}]},
+ 'imran_admin02': {'role': 'admin',
+                   'parent': 'Imran',
+                   'expiry': '2026-12-27 15:30',
                    'max_devices': 2,
-                   'devices': [{'device_id': 'demo000000000023',
+                   'devices': [{'device_id': 'DEMO000000000019',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 1'},
-                               {'device_id': 'demo000000000024',
+                                'name': 'Imran Demo Device 1'},
+                               {'device_id': 'DEMO000000000020',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Demo Device 2'}]},
- 'demo_admin_13': {'expiry': '2026-12-27 15:30',
-                   'max_devices': 2,
-                   'devices': [{'device_id': 'demo000000000025',
-                                'date': '2027-01-15',
-                                'time': '14:00',
-                                'name': 'Demo Device 1'},
-                               {'device_id': 'demo000000000026',
-                                'date': '2027-01-15',
-                                'time': '14:00',
-                                'name': 'Demo Device 2'}]},
- 'demo_admin_14': {'expiry': '2026-12-27 15:30',
-                   'max_devices': 2,
-                   'devices': [{'device_id': 'demo000000000027',
-                                'date': '2027-01-15',
-                                'time': '14:00',
-                                'name': 'Demo Device 1'},
-                               {'device_id': 'demo000000000028',
-                                'date': '2027-01-15',
-                                'time': '14:00',
-                                'name': 'Demo Device 2'}]},
- 'demo_admin_15': {'expiry': '2026-12-27 15:30',
-                   'max_devices': 2,
-                   'devices': [{'device_id': 'demo000000000029',
-                                'date': '2027-01-15',
-                                'time': '14:00',
-                                'name': 'Demo Device 1'},
-                               {'device_id': 'demo000000000030',
-                                'date': '2027-01-15',
-                                'time': '14:00',
-                                'name': 'Demo Device 2'}]}}
+                                'name': 'Imran Demo Device 2'}]},
+ 'direct_admin01': {'role': 'admin',
+                    'parent': 'NexaBrowser',
+                    'expiry': '2026-12-27 15:30',
+                    'max_devices': 2,
+                    'devices': [{'device_id': 'DEMO000000000021',
+                                 'date': '2027-01-15',
+                                 'time': '14:00',
+                                 'name': 'Direct Admin 1 Demo Device 1'},
+                                {'device_id': 'DEMO000000000022',
+                                 'date': '2027-01-15',
+                                 'time': '14:00',
+                                 'name': 'Direct Admin 1 Demo Device 2'}]},
+ 'direct_admin02': {'role': 'admin',
+                    'parent': 'NexaBrowser',
+                    'expiry': '2026-12-27 15:30',
+                    'max_devices': 2,
+                    'devices': [{'device_id': 'DEMO000000000023',
+                                 'date': '2027-01-15',
+                                 'time': '14:00',
+                                 'name': 'Direct Admin 2 Demo Device 1'},
+                                {'device_id': 'DEMO000000000024',
+                                 'date': '2027-01-15',
+                                 'time': '14:00',
+                                 'name': 'Direct Admin 2 Demo Device 2'}]},
+ 'direct_admin03': {'role': 'admin',
+                    'parent': 'NexaBrowser',
+                    'expiry': '2026-12-27 15:30',
+                    'max_devices': 2,
+                    'devices': [{'device_id': 'DEMO000000000025',
+                                 'date': '2027-01-15',
+                                 'time': '14:00',
+                                 'name': 'Direct Admin 3 Demo Device 1'},
+                                {'device_id': 'DEMO000000000026',
+                                 'date': '2027-01-15',
+                                 'time': '14:00',
+                                 'name': 'Direct Admin 3 Demo Device 2'}]},
+ 'direct_admin04': {'role': 'admin',
+                    'parent': 'NexaBrowser',
+                    'expiry': '2026-12-27 15:30',
+                    'max_devices': 2,
+                    'devices': [{'device_id': 'DEMO000000000027',
+                                 'date': '2027-01-15',
+                                 'time': '14:00',
+                                 'name': 'Direct Admin 4 Demo Device 1'},
+                                {'device_id': 'DEMO000000000028',
+                                 'date': '2027-01-15',
+                                 'time': '14:00',
+                                 'name': 'Direct Admin 4 Demo Device 2'}]},
+ 'direct_admin05': {'role': 'admin',
+                    'parent': 'NexaBrowser',
+                    'expiry': '2026-12-27 15:30',
+                    'max_devices': 2,
+                    'devices': [{'device_id': 'DEMO000000000029',
+                                 'date': '2027-01-15',
+                                 'time': '14:00',
+                                 'name': 'Direct Admin 5 Demo Device 1'},
+                                {'device_id': 'DEMO000000000030',
+                                 'date': '2027-01-15',
+                                 'time': '14:00',
+                                 'name': 'Direct Admin 5 Demo Device 2'}]}}
 # === END MANAGED DATA ===
 
 CHANNEL_URL = "https://t.me/auranumberbot"
@@ -384,19 +442,81 @@ def get_device_expiry(device):
     return parse_expiry_datetime((date_text + " " + time_text).strip())
 
 
+def is_valid_admin_parent(admin_name, admin):
+    """Only the owner or a Power Admin may be the parent of a normal Admin."""
+    parent = str(admin.get("parent", OWNER_USERNAME)).strip()
+    if parent.lower() == OWNER_USERNAME.lower():
+        return True
+    parent_record = ADMINS.get(parent)
+    if not isinstance(parent_record, dict):
+        return False
+    return str(parent_record.get("role", "")).strip().lower() == POWER_ADMIN_ROLE
+
+
 def find_device_records(android_id):
+    """Find device assignments belonging to normal Admins only.
+
+    Legacy records without a role are treated as normal Admin records so an
+    older flat ADMINS list remains compatible during migration.
+    """
     target = str(android_id).strip().lower()
     matches = []
     for admin_name, admin in ADMINS.items():
         if not isinstance(admin, dict):
             continue
-        for device in admin.get("devices", []):
+        role = str(admin.get("role", ADMIN_ROLE)).strip().lower()
+        if role not in (ADMIN_ROLE, "normal_admin"):
+            continue
+        devices = admin.get("devices", [])
+        if not isinstance(devices, list):
+            continue
+        for device in devices:
             if not isinstance(device, dict):
                 continue
             saved_id = str(device.get("device_id", "")).strip().lower()
             if saved_id and saved_id == target:
                 matches.append((admin_name, admin, device))
     return matches
+
+
+
+def validate_admin_hierarchy():
+    """Raise ValueError for malformed roles, parents, limits, or device IDs."""
+    seen_device_ids = set()
+    for username, record in ADMINS.items():
+        if not isinstance(username, str) or not username.strip() or not isinstance(record, dict):
+            raise ValueError("Invalid Admin record.")
+        role = str(record.get("role", ADMIN_ROLE)).strip().lower()
+        parent = str(record.get("parent", OWNER_USERNAME)).strip()
+        if role == POWER_ADMIN_ROLE:
+            if parent.lower() != OWNER_USERNAME.lower():
+                raise ValueError("Power Admin must belong directly to the owner: {}".format(username))
+            if not isinstance(record.get("devices", []), list):
+                raise ValueError("Invalid Power Admin device list: {}".format(username))
+            limit = record.get("max_admins")
+            if limit is not None and (type(limit) is not int or limit < 0):
+                raise ValueError("Invalid Power Admin limit: {}".format(username))
+        elif role in (ADMIN_ROLE, "normal_admin"):
+            if parent.lower() != OWNER_USERNAME.lower():
+                parent_record = ADMINS.get(parent)
+                if not isinstance(parent_record, dict) or str(parent_record.get("role", "")).lower() != POWER_ADMIN_ROLE:
+                    raise ValueError("Normal Admin has an invalid Power Admin parent: {}".format(username))
+            limit = record.get("max_devices")
+            devices = record.get("devices", [])
+            if type(limit) is not int or limit < 0 or not isinstance(devices, list) or len(devices) > limit:
+                raise ValueError("Invalid device limit/list: {}".format(username))
+            for device in devices:
+                if not isinstance(device, dict):
+                    raise ValueError("Invalid device entry: {}".format(username))
+                device_id = str(device.get("device_id", "")).strip().lower()
+                if not device_id:
+                    raise ValueError("Empty device ID: {}".format(username))
+                if device_id in seen_device_ids:
+                    raise ValueError("Duplicate device ID: {}".format(device_id))
+                seen_device_ids.add(device_id)
+        else:
+            raise ValueError("Unknown Admin role for {}: {}".format(username, role))
+    return True
 
 
 def _result(ok, reason, server_now, expiry=None, access_type=None, message=""):
@@ -492,8 +612,12 @@ def get_lock_result(show_messages=False):
     errors = []
     for admin_name, admin, device in matches:
         try:
+            if not is_valid_admin_parent(admin_name, admin):
+                raise ValueError("Admin parent/role configuration is invalid.")
             admin_expiry = parse_expiry_datetime(admin.get("expiry", ""))
             device_expiry = get_device_expiry(device)
+            # A Power Admin expiry controls its management authority. A child
+            # Admin's own expiry and device expiry control device access.
             if server_now <= admin_expiry and server_now <= device_expiry:
                 active.append(min(admin_expiry, device_expiry))
         except Exception as exc:
