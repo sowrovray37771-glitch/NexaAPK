@@ -29,7 +29,7 @@ MENU_CONFIG = {
     },
     "Others": {
         "graph reader": "https://raw.githubusercontent.com/sowrovray37771-glitch/NexaAPK/refs/heads/main/Graphreader.py",
-        "A": "",
+        "Admin Access": "https://raw.githubusercontent.com/sowrovray37771-glitch/NexaAPK/refs/heads/main/adminpermission.py",
         "B": "",
         "C": "",
     },
