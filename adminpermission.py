@@ -52,6 +52,159 @@ INPUT_HINT = "#64748B"
 BORDER = "#2B4160"
 
 
+# ======================== ANDROID / GUI HELPERS ========================
+def _dp(activity, value):
+    """Convert density-independent pixels to Android screen pixels."""
+    density = float(activity.getResources().getDisplayMetrics().density)
+    return int(round(float(value) * density))
+
+
+def _background(activity, color, radius=10, stroke=None):
+    """Create a rounded Android drawable used by all GUI surfaces."""
+    GradientDrawable = jclass("android.graphics.drawable.GradientDrawable")
+    Color = jclass("android.graphics.Color")
+    drawable = GradientDrawable()
+    drawable.setColor(Color.parseColor(str(color)))
+    drawable.setCornerRadius(float(_dp(activity, radius)))
+    if stroke:
+        drawable.setStroke(_dp(activity, 1), Color.parseColor(str(stroke)))
+    return drawable
+
+
+def get_android_context():
+    """Get the application context from Chaquopy, with Android fallback."""
+    context = None
+    try:
+        Python = jclass("com.chaquo.python.Python")
+        context = Python.getPlatform().getApplication()
+    except Exception:
+        pass
+    if context is None:
+        try:
+            ActivityThread = jclass("android.app.ActivityThread")
+            context = ActivityThread.currentApplication()
+        except Exception:
+            context = None
+    if context is None:
+        raise RuntimeError("Unable to access the NexaBrowser Android context.")
+    return context
+
+
+def get_main_activity():
+    """Resolve the currently active NexaBrowser Activity through BrowserBridge."""
+    try:
+        app = get_android_context()
+        bridge_cls = app.getClassLoader().loadClass("com.nexabrowse01.app.BrowserBridge")
+
+        # Preferred path used by NexaBrowser: BrowserBridge.activityRef.
+        try:
+            field = bridge_cls.getDeclaredField("activityRef")
+            field.setAccessible(True)
+            ref = field.get(None)
+            if ref is not None:
+                activity = ref.get()
+                if activity is not None and not activity.isFinishing():
+                    return activity
+        except Exception:
+            pass
+
+        # Compatibility fallback for builds exposing another static Activity reference.
+        Modifier = jclass("java.lang.reflect.Modifier")
+        WeakReference = jclass("java.lang.ref.WeakReference")
+        Activity = jclass("android.app.Activity")
+        for field in bridge_cls.getDeclaredFields():
+            try:
+                if not Modifier.isStatic(field.getModifiers()):
+                    continue
+                field.setAccessible(True)
+                value = field.get(None)
+                if value is None:
+                    continue
+                if isinstance(value, WeakReference):
+                    value = value.get()
+                if value is not None and isinstance(value, Activity) and not value.isFinishing():
+                    return value
+            except Exception:
+                continue
+    except Exception as exc:
+        print("Could not resolve NexaBrowser MainActivity: {}".format(exc))
+    return None
+
+
+def ask_confirm(title, message):
+    """Show a native Yes/Cancel confirmation and return True only on confirmation."""
+    activity = get_main_activity()
+    if activity is None:
+        show_message(title, message + "\\n\\nConfirmation unavailable: MainActivity not found.", True)
+        return False
+
+    Builder = jclass("android.app.AlertDialog$Builder")
+    DialogClick = jclass("android.content.DialogInterface$OnClickListener")
+    OnCancel = jclass("android.content.DialogInterface$OnCancelListener")
+    Runnable = jclass("java.lang.Runnable")
+    Color = jclass("android.graphics.Color")
+    done = threading.Event()
+    result = {"confirmed": False, "error": None}
+    refs = []
+    state = {"dialog": None}
+
+    class ConfirmClick(dynamic_proxy(DialogClick)):
+        def __init__(self, confirmed):
+            super().__init__()
+            self.confirmed = confirmed
+
+        def onClick(self, dialog, which):
+            result["confirmed"] = self.confirmed
+            done.set()
+
+    class CancelListener(dynamic_proxy(OnCancel)):
+        def __init__(self):
+            super().__init__()
+
+        def onCancel(self, dialog):
+            result["confirmed"] = False
+            done.set()
+
+    positive = ConfirmClick(True)
+    negative = ConfirmClick(False)
+    cancelled = CancelListener()
+    refs.extend([positive, negative, cancelled])
+
+    class ShowConfirm(dynamic_proxy(Runnable)):
+        def __init__(self):
+            super().__init__()
+
+        def run(self):
+            try:
+                builder = Builder(activity)
+                builder.setTitle(str(title))
+                builder.setMessage(str(message))
+                builder.setCancelable(True)
+                builder.setPositiveButton("Confirm", positive)
+                builder.setNegativeButton("Cancel", negative)
+                dialog = builder.create()
+                state["dialog"] = dialog
+                dialog.setOnCancelListener(cancelled)
+                dialog.show()
+                try:
+                    dialog.getButton(-1).setTextColor(Color.parseColor(GREEN))
+                    dialog.getButton(-2).setTextColor(Color.parseColor(MUTED))
+                except Exception:
+                    pass
+            except Exception as exc:
+                result["error"] = str(exc)
+                done.set()
+
+    activity.runOnUiThread(ShowConfirm())
+    if not done.wait(120):
+        print("Confirmation dialog timed out: {}".format(title))
+        return False
+    if result["error"]:
+        show_message("Confirmation Error", result["error"], True)
+        return False
+    return bool(result["confirmed"])
+
+
 def _text_view(activity, text, color=WHITE, size=14, bold=False):
     TextView = jclass("android.widget.TextView")
     Color = jclass("android.graphics.Color")
