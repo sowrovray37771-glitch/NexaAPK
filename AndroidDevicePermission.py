@@ -23,7 +23,7 @@ MASTER_EXPIRY = "2026-12-20 11:59 PM"
 
 # Demo hierarchy: 5 Power Admins, 10 child Admins, 5 direct Admins, 30 demo devices.
 # Add more records to ADMINS as needed. max_admins=None means unlimited child Admins.
-ADMINS = {'Sakil': {'role': 'power_admin',
+ADMINS = {'Shakilsms': {'role': 'power_admin',
            'parent': 'NexaBrowser',
            'expiry': '2026-12-27 15:30',
            'max_admins': None,
