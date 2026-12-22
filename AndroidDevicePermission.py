@@ -8,57 +8,30 @@ from email.utils import parsedate_to_datetime
 import nexa
 from java import jclass, dynamic_proxy
 
-
-# ==========================================================
-# NEXA AURA - MULTI-ADMIN LOCK SYSTEM
-# Bangladesh Time: UTC+6
-#
-# ADMIN MANAGER should edit ONLY the MANAGED DATA BLOCK.
-# Keep the BEGIN/END markers unchanged.
-#
-# Each admin has:
-#   expiry       -> overall admin subscription expiry
-#   max_devices  -> maximum allowed device records
-#   devices      -> device_id, date, time, optional name
-#
-# Access rule:
-#   A device is allowed if ANY matching admin has BOTH:
-#   1) an active admin expiry, and
-#   2) an active device expiry.
-#
-# If more than one matching admin is active, the latest
-# effective expiry (min(admin expiry, device expiry)) wins.
-# ==========================================================
-
+# NEXA AURA Remote Lock API v1. Preserve get_lock_result() for APK compatibility.
+LOCK_API_VERSION = 1
 
 # === BEGIN MANAGED DATA ===
-
 MASTER_KEY = "PREYONKORNEXATRIAL"
-MASTER_EXPIRY = "2026-12-25 11:59 PM"
-
-ADMINS = {'sumon': {'expiry': '2026-12-27 15:30',
-           'max_devices': 11,
-           'devices': [{'device_id':# '410728cb4351e78c',
-                        'date': '2027-01-15',
-                        'time': '14:00',
-                        'name': 'Device 1'},
-                       {'device_id': '410728ch4351e78c',
-                        'date': '2027-01-15',
-                        'time': '14:00',
-                        'name': 'Device 2'}]},
- 'kamolhasan12': {'expiry': '2026-12-27 15:30',
-                  'max_devices': 10,
-                  'devices': [{'device_id': '410728uj4351e78c',
-                               'date': '2027-01-15',
-                               'time': '14:00',
-                               'name': 'Device 3'},
-                              {'name': 'newdevice',
-                               'device_id': '3dad1d313d1cef0c',
-                               'date': '2026-12-27',
-                               'time': '12:20'}]}}
-
+MASTER_EXPIRY = "2026-12-20 11:59 PM"
+ADMINS = {
+    "sumon": {
+        "expiry": "2026-12-27 15:30",
+        "max_devices": 11,
+        "devices": [
+            {"device_id": "410728cb4351e78c", "date": "2027-01-15", "time": "14:00", "name": "Device 1"},
+            {"device_id": "410728ch4351e78c", "date": "2027-01-15", "time": "14:00", "name": "Device 2"},
+        ],
+    },
+    "kamolhasan12": {
+        "expiry": "2026-12-27 15:30",
+        "max_devices": 10,
+        "devices": [
+            {"device_id": "410728uj4351e78c", "date": "2027-01-15", "time": "14:00", "name": "Device 3"},
+        ],
+    },
+}
 # === END MANAGED DATA ===
-
 
 CHANNEL_URL = "https://t.me/auranumberbot"
 CONTACT_INFO = (
@@ -68,22 +41,17 @@ CONTACT_INFO = (
     "Channel: https://t.me/auranumberbot\n"
     "Group: https://t.me/FBID1M"
 )
-
 BD_TZ = timezone(timedelta(hours=6))
 
 
 def get_android_context():
     context = None
     try:
-        Python = jclass("com.chaquo.python.Python")
-        context = Python.getPlatform().getApplication()
+        context = jclass("com.chaquo.python.Python").getPlatform().getApplication()
     except Exception:
         pass
-
     if context is None:
-        ActivityThread = jclass("android.app.ActivityThread")
-        context = ActivityThread.currentApplication()
-
+        context = jclass("android.app.ActivityThread").currentApplication()
     if context is None:
         raise RuntimeError("Unable to access Android context.")
     return context
@@ -92,43 +60,13 @@ def get_android_context():
 def get_main_activity():
     try:
         app = get_android_context()
-        bridge_cls = app.getClassLoader().loadClass(
-            "com.nexabrowse01.app.BrowserBridge"
-        )
-
-        try:
-            field = bridge_cls.getDeclaredField("activityRef")
-            field.setAccessible(True)
-            ref = field.get(None)
-            if ref is not None:
-                activity = ref.get()
-                if activity is not None:
-                    return activity
-        except Exception:
-            pass
-
-        Modifier = jclass("java.lang.reflect.Modifier")
-        WeakReference = jclass("java.lang.ref.WeakReference")
-        Activity = jclass("android.app.Activity")
-
-        for field in bridge_cls.getDeclaredFields():
-            try:
-                if not Modifier.isStatic(field.getModifiers()):
-                    continue
-                field.setAccessible(True)
-                value = field.get(None)
-                if value is None:
-                    continue
-                if isinstance(value, WeakReference):
-                    value = value.get()
-                if value is not None and isinstance(value, Activity):
-                    return value
-            except Exception:
-                continue
+        bridge = app.getClassLoader().loadClass("com.nexabrowse01.app.BrowserBridge")
+        field = bridge.getDeclaredField("activityRef")
+        field.setAccessible(True)
+        ref = field.get(None)
+        return ref.get() if ref is not None else None
     except Exception:
-        pass
-
-    return None
+        return None
 
 
 def show_native_alert(title, message):
@@ -136,35 +74,28 @@ def show_native_alert(title, message):
     if activity is None:
         nexa.gui.alert(title, message)
         return
-
-    AlertDialogBuilder = jclass("android.app.AlertDialog$Builder")
+    Builder = jclass("android.app.AlertDialog$Builder")
     Runnable = jclass("java.lang.Runnable")
-    shown = threading.Event()
-    error = {"msg": None}
+    done = threading.Event()
+    errors = []
 
-    class ShowAlertRunnable(dynamic_proxy(Runnable)):
+    class ShowAlert(dynamic_proxy(Runnable)):
         def __init__(self):
             super().__init__()
-
         def run(self):
             try:
                 if not activity.isFinishing():
-                    builder = AlertDialogBuilder(activity)
-                    builder.setTitle(str(title))
-                    builder.setMessage(str(message))
-                    builder.setCancelable(True)
-                    builder.setPositiveButton("OK", None)
-                    builder.show()
+                    (Builder(activity).setTitle(str(title)).setMessage(str(message))
+                     .setCancelable(True).setPositiveButton("OK", None).show())
             except Exception as exc:
-                error["msg"] = str(exc)
+                errors.append(str(exc))
             finally:
-                shown.set()
+                done.set()
 
-    activity.runOnUiThread(ShowAlertRunnable())
-    shown.wait(3.0)
-
-    if error["msg"]:
-        print(f"Native alert error: {error['msg']}")
+    activity.runOnUiThread(ShowAlert())
+    done.wait(3.0)
+    if errors:
+        print("Native alert error: {}".format(errors[0]))
         nexa.gui.alert(title, message)
 
 
@@ -172,48 +103,39 @@ def show_native_toast(message):
     activity = get_main_activity()
     if activity is None:
         return
-
     Toast = jclass("android.widget.Toast")
     Runnable = jclass("java.lang.Runnable")
     done = threading.Event()
 
-    class ShowToastRunnable(dynamic_proxy(Runnable)):
+    class ShowToast(dynamic_proxy(Runnable)):
         def __init__(self):
             super().__init__()
-
         def run(self):
             try:
-                Toast.makeText(
-                    activity, str(message), Toast.LENGTH_SHORT
-                ).show()
+                Toast.makeText(activity, str(message), Toast.LENGTH_SHORT).show()
             except Exception:
                 pass
             finally:
                 done.set()
 
-    activity.runOnUiThread(ShowToastRunnable())
+    activity.runOnUiThread(ShowToast())
     done.wait(2.0)
 
 
 def get_android_id():
     context = get_android_context()
     Secure = jclass("android.provider.Settings$Secure")
-    android_id = Secure.getString(
-        context.getContentResolver(), Secure.ANDROID_ID
-    )
-    return str(android_id).strip() if android_id is not None else ""
+    value = Secure.getString(context.getContentResolver(), Secure.ANDROID_ID)
+    return str(value).strip() if value is not None else ""
 
 
 def copy_android_id(android_id):
-    """Copy the current device ID on Android's main UI thread."""
     value = str(android_id).strip()
     if not value:
         print("Android ID copy failed: Android ID is empty.")
         return False
-
     try:
-        activity = get_main_activity()
-        context = activity if activity is not None else get_android_context()
+        context = get_main_activity() or get_android_context()
         Context = jclass("android.content.Context")
         ClipData = jclass("android.content.ClipData")
         Toast = jclass("android.widget.Toast")
@@ -221,317 +143,243 @@ def copy_android_id(android_id):
         Looper = jclass("android.os.Looper")
         Handler = jclass("android.os.Handler")
         done = threading.Event()
-        result = {"copied": False, "error": None}
+        result = {"ok": False}
 
-        class CopyIdRunnable(dynamic_proxy(Runnable)):
+        class CopyText(dynamic_proxy(Runnable)):
             def __init__(self):
                 super().__init__()
-
             def run(self):
                 try:
-                    clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
-                    if clipboard is None:
+                    manager = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                    if manager is None:
                         raise RuntimeError("Clipboard service unavailable.")
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Android ID", value))
-                    result["copied"] = True
+                    manager.setPrimaryClip(ClipData.newPlainText("Android ID", value))
+                    result["ok"] = True
+                    Toast.makeText(context, "Android ID copied", Toast.LENGTH_SHORT).show()
                     print("Android ID copied")
-                    try:
-                        Toast.makeText(context, "Android ID copied", Toast.LENGTH_SHORT).show()
-                    except Exception as exc:
-                        print(f"Android ID toast failed: {exc}")
                 except Exception as exc:
-                    result["error"] = str(exc)
-                    print(f"Android ID copy failed: {exc}")
+                    print("Android ID copy failed: {}".format(exc))
                 finally:
                     done.set()
 
-        task = CopyIdRunnable()
-        main_looper = Looper.getMainLooper()
-        current_looper = Looper.myLooper()
-        if current_looper is not None and main_looper.equals(current_looper):
+        task = CopyText()
+        main = Looper.getMainLooper()
+        current = Looper.myLooper()
+        if current is not None and main.equals(current):
             task.run()
-        elif activity is not None:
-            activity.runOnUiThread(task)
-        else:
-            if not Handler(main_looper).post(task):
-                raise RuntimeError("Could not schedule clipboard operation.")
-
+        elif not Handler(main).post(task):
+            raise RuntimeError("Could not schedule clipboard operation.")
         if not done.wait(5.0):
-            print("Android ID copy not confirmed: UI thread timed out.")
+            print("Android ID copy timed out.")
             return False
-        return result["copied"]
+        return result["ok"]
     except Exception as exc:
-        print(f"Android ID copy failed: {exc}")
+        print("Android ID copy failed: {}".format(exc))
         return False
 
 
 def open_external_url(url):
     try:
-        context = get_android_context()
         Intent = jclass("android.content.Intent")
         Uri = jclass("android.net.Uri")
         intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        get_android_context().startActivity(intent)
     except Exception as exc:
-        print(f"Could not open external link: {exc}")
+        print("Could not open external link: {}".format(exc))
 
 
 def get_online_bd_datetime():
-    endpoints = [
+    for url in (
         "https://www.google.com/generate_204",
         "https://www.cloudflare.com",
         "https://1.1.1.1",
         "https://www.microsoft.com",
-    ]
-
-    for url in endpoints:
-        date_header = None
+    ):
         try:
-            request = urllib.request.Request(
-                url,
-                method="HEAD",
-                headers={"User-Agent": "Mozilla/5.0"},
-            )
+            request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(request, timeout=10) as response:
-                date_header = response.headers.get("Date")
-        except urllib.error.HTTPError as err:
-            date_header = err.headers.get("Date") if err.headers else None
+                header = response.headers.get("Date")
+        except urllib.error.HTTPError as error:
+            header = error.headers.get("Date") if error.headers else None
         except Exception:
             continue
-
-        if date_header:
+        if header:
             try:
-                dt = parsedate_to_datetime(date_header)
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
-                return dt.astimezone(BD_TZ)
+                value = parsedate_to_datetime(header)
+                if value.tzinfo is None:
+                    value = value.replace(tzinfo=timezone.utc)
+                return value.astimezone(BD_TZ)
             except Exception:
                 continue
-
     return None
 
 
-def parse_expiry_datetime(expiry_str):
-    cleaned = " ".join(str(expiry_str).strip().upper().split())
-    formats = (
-        "%Y-%m-%d %I:%M:%S %p",
-        "%Y-%m-%d %I:%M %p",
-        "%Y-%m-%d %H:%M:%S",
-        "%Y-%m-%d %H:%M",
-        "%Y-%m-%d",
+def parse_expiry_datetime(value):
+    cleaned = " ".join(str(value).strip().upper().split())
+    patterns = (
+        "%Y-%m-%d %I:%M:%S %p", "%Y-%m-%d %I:%M %p",
+        "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d",
     )
-
-    for fmt in formats:
+    for pattern in patterns:
         try:
-            dt = datetime.strptime(cleaned, fmt)
-            if fmt == "%Y-%m-%d":
-                dt = dt.replace(hour=23, minute=59, second=59)
-            return dt.replace(tzinfo=BD_TZ)
+            result = datetime.strptime(cleaned, pattern)
+            if pattern == "%Y-%m-%d":
+                result = result.replace(hour=23, minute=59, second=59)
+            return result.replace(tzinfo=BD_TZ)
         except ValueError:
             continue
+    raise ValueError("Invalid date/time format: {}".format(value))
 
-    raise ValueError(f"Invalid date/time format: {expiry_str}")
 
-
-def get_device_expiry(device_data):
-    """Build a device expiry datetime from its date and time fields."""
-    device_date = str(device_data.get("date", "")).strip()
-    device_time = str(device_data.get("time", "")).strip()
-
-    if not device_date:
+def get_device_expiry(device):
+    date_text = str(device.get("date", "")).strip()
+    time_text = str(device.get("time", "")).strip()
+    if not date_text:
         raise ValueError("Device date is missing.")
-
-    if not device_time:
-        # A date-only device expiry remains valid through 11:59:59 PM.
-        return parse_expiry_datetime(device_date)
-
-    return parse_expiry_datetime(f"{device_date} {device_time}")
+    return parse_expiry_datetime((date_text + " " + time_text).strip())
 
 
 def find_device_records(android_id):
-    """
-    Return every record matching this Android ID.
-    Duplicate IDs across different admins are intentionally allowed.
-    """
     target = str(android_id).strip().lower()
     matches = []
-
-    for admin_username, admin_data in ADMINS.items():
-        if not isinstance(admin_data, dict):
+    for admin_name, admin in ADMINS.items():
+        if not isinstance(admin, dict):
             continue
-
-        devices = admin_data.get("devices", [])
-        if not isinstance(devices, list):
-            continue
-
-        for device_data in devices:
-            if not isinstance(device_data, dict):
+        for device in admin.get("devices", []):
+            if not isinstance(device, dict):
                 continue
-
-            saved_id = str(device_data.get("device_id", "")).strip().lower()
+            saved_id = str(device.get("device_id", "")).strip().lower()
             if saved_id and saved_id == target:
-                matches.append((admin_username, admin_data, device_data))
-
+                matches.append((admin_name, admin, device))
     return matches
 
 
-def deny_access(android_id, title="Access Denied", message=None):
-    copy_android_id(android_id)
-
-    if message is None:
-        message = f"Android id: {android_id}\n{CONTACT_INFO}"
-
-    print(message)
-    show_native_alert(title, message)
-    time.sleep(0.3)
-    open_external_url(CHANNEL_URL)
-    return False
-
-
-def show_connection_error():
-    message = "Internet connection required to verify online date and time."
-    print(message)
-    show_native_alert("Connection Error", message)
-    return False
+def _result(ok, reason, server_now, expiry=None, access_type=None, message=""):
+    data = {
+        "api_version": LOCK_API_VERSION,
+        "ok": bool(ok),
+        "reason_code": reason,
+        "server_now_epoch_ms": int(server_now.timestamp() * 1000) if server_now else 0,
+        "message": str(message or ""),
+    }
+    if expiry is not None:
+        data["expiry_epoch_ms"] = int(expiry.timestamp() * 1000)
+        data["expiry_text"] = expiry.strftime("%Y-%m-%d %I:%M %p (BD)")
+    if access_type:
+        data["access_type"] = access_type
+    return data
 
 
-def verify_subscription():
-    # 1. Read this Android device's ID.
+def _show_result(data, show_messages, android_id=""):
+    if not show_messages:
+        return
+    code = data["reason_code"]
+    message = data.get("message", "").replace("{android_id}", android_id)
+    if data["ok"]:
+        title = "Trial On" if data.get("access_type") == "trial" else "Subscription On"
+        print(message)
+        show_native_alert(title, message)
+    elif code in ("access_denied", "expired") and android_id:
+        copy_android_id(android_id)
+        print(message)
+        show_native_alert("Access Denied" if code == "access_denied" else "Subscription Expired", message)
+        time.sleep(0.3)
+        open_external_url(CHANNEL_URL)
+    else:
+        title = "Connection Error" if code == "network_error" else "Configuration Error" if code == "configuration_error" else "Device Error"
+        print(message)
+        show_native_alert(title, message)
+
+
+def get_lock_result(show_messages=False):
+    """Stable API v1 used by the APK; returns exact access type and expiry."""
+    server_now = get_online_bd_datetime()
+    if server_now is None:
+        data = _result(False, "network_error", None,
+                       message="Internet connection required to verify online date and time.")
+        _show_result(data, show_messages)
+        return data
+
+    # Trial is checked before Android ID. It applies to every device.
+    if str(MASTER_KEY).strip() and str(MASTER_EXPIRY).strip():
+        try:
+            trial_expiry = parse_expiry_datetime(MASTER_EXPIRY)
+        except Exception as exc:
+            data = _result(False, "configuration_error", server_now,
+                           message="Master expiry configuration error: {}".format(exc))
+            _show_result(data, show_messages)
+            return data
+        if server_now <= trial_expiry:
+            android_id = ""
+            if show_messages:
+                try:
+                    android_id = get_android_id()
+                except Exception:
+                    pass
+            formatted = trial_expiry.strftime("%Y-%m-%d %I:%M %p (BD)")
+            message = "Trial On\nDate, time: {}".format(formatted)
+            if android_id:
+                message = "Trial On\nAndroid Id: {}\nDate, time: {}".format(android_id, formatted)
+            data = _result(True, "ok", server_now, trial_expiry, "trial", message)
+            _show_result(data, show_messages, android_id)
+            return data
+
     try:
         android_id = get_android_id()
     except Exception as exc:
-        message = f"Unable to read Android ID: {exc}"
-        print(message)
-        show_native_alert("Device Error", message)
-        return False
-
+        data = _result(False, "device_error", server_now,
+                       message="Unable to read Android ID: {}".format(exc))
+        _show_result(data, show_messages)
+        return data
     if not android_id:
-        message = "Unable to read Android ID."
-        print(message)
-        show_native_alert("Device Error", message)
-        return False
+        data = _result(False, "device_error", server_now, message="Unable to read Android ID.")
+        _show_result(data, show_messages)
+        return data
 
-    now_bd = None
-
-    # 2. Master Trial check. It applies globally to all devices.
-    master_key_enabled = bool(
-        str(MASTER_KEY).strip() and str(MASTER_EXPIRY).strip()
-    )
-
-    if master_key_enabled:
-        now_bd = get_online_bd_datetime()
-        if now_bd is None:
-            return show_connection_error()
-
-        try:
-            master_expiry_dt = parse_expiry_datetime(MASTER_EXPIRY)
-        except ValueError as exc:
-            message = f"Master expiry configuration error: {exc}"
-            print(message)
-            show_native_alert("Configuration Error", message)
-            return False
-
-        if now_bd <= master_expiry_dt:
-            formatted_expiry = master_expiry_dt.strftime(
-                "%Y-%m-%d %I:%M %p (BD)"
-            )
-            message = (
-                "Trial On\n"
-                f"Android Id: {android_id}\n"
-                f"Date, time: {formatted_expiry}"
-            )
-            print(message)
-            show_native_alert("Trial On", message)
-            return True
-
-        # Trial expired: continue to normal Admin/Device verification.
-
-    # 3. Find this Android ID under every Admin.
-    try:
-        matches = find_device_records(android_id)
-    except Exception as exc:
-        message = f"Database Error: {exc}"
-        print(message)
-        show_native_alert("Database Error", message)
-        return False
-
+    matches = find_device_records(android_id)
     if not matches:
-        return deny_access(android_id)
+        data = _result(False, "access_denied", server_now,
+                       message="Android id: {}\n{}".format(android_id, CONTACT_INFO))
+        _show_result(data, show_messages, android_id)
+        return data
 
-    # 4. Get online BD time if it was not already fetched for Trial.
-    if now_bd is None:
-        now_bd = get_online_bd_datetime()
-        if now_bd is None:
-            return show_connection_error()
-
-    active_candidates = []
-    matching_record_errors = []
-
-    # 5. Check each matching Admin and its matching Device.
-    for admin_username, admin_data, device_data in matches:
+    active = []
+    errors = []
+    for admin_name, admin, device in matches:
         try:
-            admin_expiry_str = admin_data.get("expiry", "")
-            admin_expiry_dt = parse_expiry_datetime(admin_expiry_str)
-            device_expiry_dt = get_device_expiry(device_data)
-
-            # Both must be active. Equality is treated as active,
-            # matching the original script's expiry comparison.
-            if now_bd <= admin_expiry_dt and now_bd <= device_expiry_dt:
-                effective_expiry = min(admin_expiry_dt, device_expiry_dt)
-                active_candidates.append(
-                    (
-                        effective_expiry,
-                        admin_username,
-                        device_data,
-                    )
-                )
+            admin_expiry = parse_expiry_datetime(admin.get("expiry", ""))
+            device_expiry = get_device_expiry(device)
+            if server_now <= admin_expiry and server_now <= device_expiry:
+                active.append(min(admin_expiry, device_expiry))
         except Exception as exc:
-            matching_record_errors.append(
-                f"{admin_username}: {exc}"
-            )
+            errors.append("{}: {}".format(admin_name, exc))
 
-    # 6. Option A: any one active Admin/Device pair grants access.
-    if active_candidates:
-        # If multiple Admin records are active, use the latest
-        # effective expiry among those valid records.
-        active_candidates.sort(key=lambda item: item[0], reverse=True)
-        effective_expiry, _admin_username, device_data = active_candidates[0]
+    if active:
+        effective = max(active)
+        formatted = effective.strftime("%Y-%m-%d %I:%M %p (BD)")
+        message = "Subscription On\nAndroid Id: {}\nDate, time: {}".format(android_id, formatted)
+        data = _result(True, "ok", server_now, effective, "subscription", message)
+        _show_result(data, show_messages, android_id)
+        return data
 
-        formatted_expiry = effective_expiry.strftime(
-            "%Y-%m-%d %I:%M %p (BD)"
-        )
+    if errors and len(errors) == len(matches):
+        data = _result(False, "configuration_error", server_now,
+                       message="Subscription configuration error.\n" + "\n".join(errors))
+        _show_result(data, show_messages)
+        return data
 
-        # Preserve the original Subscription On output format.
-        message = (
-            "Subscription On\n"
-            f"Android Id: {android_id}\n"
-            f"Date, time: {formatted_expiry}"
-        )
-        print(message)
-        show_native_alert("Subscription On", message)
-        return True
-
-    # 7. Matching ID exists, but none of its Admin/Device pairs is active.
-    # If all matching records are malformed, report a configuration error.
-    if matching_record_errors and len(matching_record_errors) == len(matches):
-        message = (
-            "Subscription configuration error.\n"
-            + "\n".join(matching_record_errors)
-        )
-        print(message)
-        show_native_alert("Configuration Error", message)
-        return False
-
-    # Preserve the original expired-subscription output and redirect.
-    message = f"Date is over.\nAndroid id: {android_id}\n{CONTACT_INFO}"
-    return deny_access(
-        android_id,
-        title="Subscription Expired",
-        message=message,
-    )
+    data = _result(False, "expired", server_now,
+                   message="Date is over.\nAndroid id: {}\n{}".format(android_id, CONTACT_INFO))
+    _show_result(data, show_messages, android_id)
+    return data
 
 
-if verify_subscription():
-    # Next automation steps can be added here later.
-    pass
+def verify_subscription():
+    """Manual Aura entry point retaining boolean pass/fail semantics."""
+    return bool(get_lock_result(show_messages=True).get("ok"))
+
+
+if __name__ == "__main__":
+    if verify_subscription():
+        pass
