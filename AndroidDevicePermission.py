@@ -38,7 +38,7 @@ MASTER_EXPIRY = "2026-12-20 11:59 PM"
 
 ADMINS = {
     "sumon": {
-        "expiry": "2026-12-20 15:30",
+        "expiry": "2026-12-29 15:30",
         "max_devices": 11,
         "devices": [
             {
