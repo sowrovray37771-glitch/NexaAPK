@@ -301,6 +301,11 @@ def show_form(title, subtitle, fields):
                     edit.setTextSize(15)
                     edit.setHint(str(spec.get("hint", spec.get("label", ""))))
                     edit.setText(str(spec.get("value", "")))
+                    # Explicit contrast: Android/theme defaults were rendering
+                    # white text on the light input background on some devices.
+                    edit.setTextColor(Color.parseColor("#0F172A"))
+                    edit.setHintTextColor(Color.parseColor("#64748B"))
+                    edit.setHighlightColor(Color.parseColor("#93C5FD"))
                     edit.setPadding(_dp(activity, 10), _dp(activity, 9), _dp(activity, 10), _dp(activity, 9))
                     edit.setBackground(_background(activity, "#F8FAFC", 8, "#CBD5E1"))
                     if spec.get("password"):
