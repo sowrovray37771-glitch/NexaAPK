@@ -1,7 +1,7 @@
 """NexaAura Native Admin GUI for AndroidDevicePermission.py.
 
 Run in NexaBrowser Aura (Silent Automation compatible; no input()).
-Owner username: NexaBrowser
+Owner username: read from Main File at login
 GitHub target: sowrovray37771-glitch/NexaAPK, main/AndroidDevicePermission.py
 """
 import ast
@@ -10,6 +10,7 @@ import copy
 import json
 import pprint
 import threading
+import uuid
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -18,7 +19,8 @@ from email.utils import parsedate_to_datetime
 from java import jclass, dynamic_proxy
 
 # ======================== CONFIG ========================
-OWNER_USERNAME = "NexaBrowser"
+OWNER_USERNAME = None
+OWNER_ID = "owner-root"
 GITHUB_OWNER = "sowrovray37771-glitch"
 GITHUB_REPO = "NexaAPK"
 GITHUB_BRANCH = "main"
@@ -777,6 +779,51 @@ def read_admins_from_source(source):
     return admins, left, right
 
 
+def read_setting(source, name):
+    start = source.index(BEGIN_MARKER) + len(BEGIN_MARKER)
+    end = source.index(END_MARKER)
+    block = source[start:end]
+    matches = [n for n in ast.parse(block).body if isinstance(n, ast.Assign)
+               and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
+               and n.targets[0].id == name]
+    if len(matches) != 1:
+        raise ValueError("Missing or duplicate setting: " + name)
+    node = matches[0]
+    lines = block.splitlines(keepends=True)
+    left = start + sum(map(len, lines[:node.lineno - 1]))
+    right = start + sum(map(len, lines[:node.end_lineno]))
+    return ast.literal_eval(node.value), left, right
+
+
+def normalize_parents(admins, owner):
+    """Derive parent display names from immutable account IDs; never guess ownership."""
+    if not isinstance(owner, str) or not owner.strip():
+        raise ValueError("Invalid OWNER_USERNAME.")
+    by_id = {OWNER_ID: owner}
+    for name, record in admins.items():
+        if not isinstance(record, dict):
+            raise ValueError("Invalid account: " + str(name))
+        aid = record.get("account_id")
+        if not isinstance(aid, str) or not aid or aid in by_id:
+            raise ValueError("Invalid or duplicate account_id: " + str(name))
+        by_id[aid] = name
+    for name, record in admins.items():
+        pid = record.get("parent_id")
+        if not isinstance(pid, str) or pid not in by_id or pid == record["account_id"]:
+            raise ValueError("Invalid parent_id for " + str(name))
+        record["parent"] = by_id[pid]
+    return admins
+
+
+def set_parent(admins, record, parent):
+    record["parent_id"] = OWNER_ID if is_owner_name(parent) else admins[parent]["account_id"]
+    record["parent"] = parent
+
+
+def new_account_id():
+    return "acct_" + uuid.uuid4().hex
+
+
 def find_admin_key(admins, username):
     target = str(username).strip().casefold()
     for key in admins:
@@ -805,7 +852,7 @@ def children_of(admins, power_name):
 def all_device_ids(admins, exclude_admin=None, exclude_index=None):
     found = set()
     for name, record in admins.items():
-        if role_of(record) != "admin":
+        if role_of(record) != "admin" or (exclude_admin is not None and name != exclude_admin):
             continue
         for index, device in enumerate(record.get("devices", [])):
             if name == exclude_admin and index == exclude_index:
@@ -818,8 +865,8 @@ def validate_admins(admins):
     if not isinstance(admins, dict):
         raise ValueError("ADMINS must be a dictionary.")
     seen_names = set()
-    seen_device_ids = set()
     power_names = set()
+    normalize_parents(admins, OWNER_USERNAME)
 
     for username, record in admins.items():
         name = str(username).strip()
@@ -857,6 +904,7 @@ def validate_admins(admins):
                 raise ValueError("{}: max_devices must be a non-negative integer.".format(name))
             if not isinstance(devices, list) or len(devices) > limit:
                 raise ValueError("{}: Device list exceeds its Device Limit.".format(name))
+            seen_device_ids = set()
             for device in devices:
                 if not isinstance(device, dict):
                     raise ValueError("{}: invalid device record.".format(name))
@@ -879,12 +927,24 @@ def validate_admins(admins):
 
 
 def load_remote(token):
+    global OWNER_USERNAME
     response, date_header = api_request(token, "GET")
     if response.get("encoding") != "base64":
         raise ValueError("GitHub did not return a Base64 file.")
     source = base64.b64decode(response.get("content", "")).decode("utf-8-sig")
     admins, left, right = read_admins_from_source(source)
     ast.parse(source)
+    owner, _, _ = read_setting(source, "OWNER_USERNAME")
+    version, _, _ = read_setting(source, "ADMIN_SCHEMA_VERSION")
+    owner_id, _, _ = read_setting(source, "OWNER_ID")
+    if version != 2 or owner_id != OWNER_ID:
+        raise ValueError("Upload the matching Main File (schema 2) first.")
+    if not isinstance(owner, str) or not owner.strip():
+        raise ValueError("Invalid OWNER_USERNAME.")
+    if OWNER_USERNAME is None:
+        OWNER_USERNAME = owner
+    elif OWNER_USERNAME != owner:
+        raise PermissionError("Owner username changed. Close this session and log in again.")
     validate_admins(admins)
     if not date_header:
         raise RuntimeError("GitHub Server Date unavailable; cannot verify Admin expiry.")
@@ -957,15 +1017,19 @@ def save_remote(token, snapshot, new_admins, actor):
     latest = load_remote(token)
     if latest["sha"] != snapshot["sha"]:
         raise RuntimeError("GitHub data changed since this screen opened. Refresh and retry.")
-    authorize_change(latest["admins"], new_admins, actor)
+    if not is_owner_name(actor):
+        actor_key = find_admin_key(latest["admins"], actor)
+        if actor_key is None or not account_is_active(latest["admins"][actor_key], latest["server_now"]):
+            raise PermissionError("Account expired or no longer exists.")
     validate_admins(new_admins)
+    authorize_change(latest["admins"], new_admins, actor)
     _, left, right = read_admins_from_source(latest["source"])
     replacement = "ADMINS = " + pprint.pformat(new_admins, width=100, sort_dicts=False) + "\n"
     updated = latest["source"][:left] + replacement + latest["source"][right:]
     ast.parse(updated)
-    # Ensure the non-managed source and Master Key settings remain intact.
-    if "MASTER_KEY = \"PREYONKORNEXATRIAL\"" not in updated:
-        raise RuntimeError("Master Key declaration changed unexpectedly; update cancelled.")
+    for setting in ("MASTER_KEY", "MASTER_EXPIRY", "OWNER_USERNAME", "OWNER_ID", "ADMIN_SCHEMA_VERSION"):
+        if read_setting(updated, setting)[0] != read_setting(latest["source"], setting)[0]:
+            raise RuntimeError("Unexpected configuration change: " + setting)
     payload = {"message": "NexaAura: hierarchical Admin/device data update",
                "content": base64.b64encode(updated.encode("utf-8")).decode("ascii"),
                "sha": latest["sha"], "branch": GITHUB_BRANCH}
@@ -1060,7 +1124,7 @@ def choose_parent(admins, allow_owner=True, exclude=None):
     options = []
     excluded = set(exclude or [])
     if allow_owner:
-        options.append((OWNER_USERNAME, "Directly under NexaBrowser (Super Admin)"))
+        options.append((OWNER_USERNAME, "Directly under {} (Super Admin)".format(OWNER_USERNAME)))
     for name, record in admins.items():
         if role_of(record) == "power_admin" and name not in excluded:
             options.append((name, "Power Admin: {} | {} child Admin(s)".format(name, len(children_of(admins, name)))))
@@ -1112,8 +1176,8 @@ def perform_device_action(token, snapshot, actor, target_admin, action):
         new_device = ask_device_details()
         if new_device is None:
             return
-        if new_device["device_id"] in all_device_ids(admins):
-            raise ValueError("This Android ID already exists under another Admin or Device.")
+        if new_device["device_id"] in all_device_ids(admins, exclude_admin=key):
+            raise ValueError("This Android ID already exists under this Admin.")
         devices.append(new_device)
     elif action in ("edit", "delete"):
         index = choose_device(admin)
@@ -1124,7 +1188,7 @@ def perform_device_action(token, snapshot, actor, target_admin, action):
             if updated is None:
                 return
             if updated["device_id"] in all_device_ids(admins, exclude_admin=key, exclude_index=index):
-                raise ValueError("This Android ID already exists under another Admin or Device.")
+                raise ValueError("This Android ID already exists under this Admin.")
             devices[index] = updated
         else:
             target = devices[index]
@@ -1143,7 +1207,7 @@ def add_power_admin(token, snapshot):
         return
     username, settings = details
     username = validate_username(username, admins)
-    admins[username] = {"role": "power_admin", "parent": OWNER_USERNAME,
+    admins[username] = {"account_id": new_account_id(), "parent_id": OWNER_ID, "role": "power_admin", "parent": OWNER_USERNAME,
                         "expiry": settings["expiry"], "max_admins": settings["max_admins"],
                         "max_devices": 0, "devices": []}
     save_remote(token, snapshot, admins, OWNER_USERNAME)
@@ -1172,7 +1236,7 @@ def add_normal_admin(token, snapshot, actor, parent_name=None):
         return
     username, settings = details
     username = validate_username(username, admins)
-    admins[username] = {"role": "admin", "parent": parent,
+    admins[username] = {"account_id": new_account_id(), "parent_id": OWNER_ID if is_owner_name(parent) else admins[parent]["account_id"], "role": "admin", "parent": parent,
                         "expiry": settings["expiry"], "max_devices": settings["max_devices"],
                         "devices": []}
     save_remote(token, snapshot, admins, actor)
@@ -1246,7 +1310,7 @@ def change_admin_parent(token, snapshot, target):
     parent = choose_parent(admins, True)
     if parent is None:
         return
-    admins[key]["parent"] = parent
+    set_parent(admins, admins[key], parent)
     save_remote(token, snapshot, admins, OWNER_USERNAME)
     show_message("Parent Updated", "{} is now under {}.".format(key, parent))
 
@@ -1262,7 +1326,7 @@ def change_account_role(token, snapshot, target):
         if details is None:
             return
         _, settings = details
-        admins[key] = {"role": "power_admin", "parent": OWNER_USERNAME,
+        admins[key] = {"account_id": record["account_id"], "parent_id": OWNER_ID, "role": "power_admin", "parent": OWNER_USERNAME,
                        "expiry": settings["expiry"], "max_admins": settings["max_admins"],
                        "max_devices": 0, "devices": []}
         save_remote(token, snapshot, admins, OWNER_USERNAME)
@@ -1278,11 +1342,76 @@ def change_account_role(token, snapshot, target):
         if details is None:
             return
         _, settings = details
-        admins[key] = {"role": "admin", "parent": parent,
+        admins[key] = {"account_id": record["account_id"], "parent_id": OWNER_ID if is_owner_name(parent) else admins[parent]["account_id"], "role": "admin", "parent": parent,
                        "expiry": settings["expiry"], "max_devices": settings["max_devices"],
                        "devices": []}
         save_remote(token, snapshot, admins, OWNER_USERNAME)
         show_message("Role Updated", "{} is now a Normal Admin under {}.".format(key, parent))
+
+
+def renamed_accounts(admins, old_name, new_name):
+    if new_name == old_name:
+        return copy.deepcopy(admins)
+    others = {k: v for k, v in admins.items() if k != old_name}
+    name = validate_username(new_name, others)
+    result = {name if k == old_name else k: copy.deepcopy(v) for k, v in admins.items()}
+    return normalize_parents(result, OWNER_USERNAME)
+
+
+def rename_account(token, snapshot, actor, target):
+    old = find_admin_key(snapshot["admins"], target)
+    if old is None:
+        raise ValueError("Account not found.")
+    record = snapshot["admins"][old]
+    if not is_owner_name(actor):
+        actor_key = find_admin_key(snapshot["admins"], actor)
+        if (actor_key is None or role_of(snapshot["admins"][actor_key]) != "power_admin"
+                or role_of(record) != "admin" or record["parent_id"] != snapshot["admins"][actor_key]["account_id"]):
+            raise PermissionError("You may rename only your own child Admins.")
+    values = show_form("Rename Account", "Device data and permanent ID stay unchanged.",
+                       [form_field("username", "New Username", old)])
+    if not values:
+        return None
+    new = values["username"].strip()
+    if new == old:
+        return old
+    updated = renamed_accounts(snapshot["admins"], old, new)
+    if not ask_confirm("Confirm Rename", "Rename '{}' to '{}'?".format(old, new)):
+        return None
+    save_remote(token, snapshot, updated, actor)
+    show_message("Saved", "Account renamed. Use the new username to log in.")
+    return new
+
+
+def rename_owner(token, snapshot):
+    """Owner display login rename. Stable root ID and every device remain unchanged."""
+    values = show_form("Rename Super Admin", "The current session will close after saving.",
+                       [form_field("username", "New Owner Username", OWNER_USERNAME)])
+    if not values:
+        return False
+    new = values["username"].strip()
+    if new == OWNER_USERNAME:
+        return False
+    if not new or not all(c.isalnum() or c in "_-" for c in new) or find_admin_key(snapshot["admins"], new) is not None:
+        raise ValueError("Invalid or reserved owner username.")
+    if not ask_confirm("Confirm Owner Rename", "Change owner login to '{}' and sign out?".format(new)):
+        return False
+    latest = load_remote(token)
+    if latest["sha"] != snapshot["sha"]:
+        raise RuntimeError("GitHub data changed. Refresh and retry.")
+    updated_admins = normalize_parents(copy.deepcopy(latest["admins"]), new)
+    source = latest["source"]
+    _, left, right = read_admins_from_source(source)
+    updated = source[:left] + "ADMINS = " + pprint.pformat(updated_admins, width=100, sort_dicts=False) + "\n" + source[right:]
+    _, left, right = read_setting(updated, "OWNER_USERNAME")
+    updated = updated[:left] + "OWNER_USERNAME = " + repr(new) + "\n" + updated[right:]
+    ast.parse(updated)
+    for setting in ("MASTER_KEY", "MASTER_EXPIRY", "OWNER_ID", "ADMIN_SCHEMA_VERSION"):
+        if read_setting(updated, setting)[0] != read_setting(source, setting)[0]:
+            raise RuntimeError("Unexpected change to " + setting)
+    api_request(token, "PUT", {"message": "Rename owner display username", "content": base64.b64encode(updated.encode("utf-8")).decode("ascii"), "sha": latest["sha"], "branch": GITHUB_BRANCH})
+    show_message("Owner Renamed", "Log in again with the new owner username.")
+    return True
 
 
 def manage_normal_admin(token, actor, target, owner_mode=False):
@@ -1300,6 +1429,7 @@ def manage_normal_admin(token, actor, target, owner_mode=False):
                    ("back", "Back")]
         if owner_mode or not is_owner_name(actor):
             options.insert(4, ("settings", "Edit Admin Expiry / Device Limit"))
+            options.insert(5, ("rename", "Rename Admin"))
         if owner_mode:
             options.extend([("parent", "Change Parent / Assignment"),
                             ("role", "Change Role (Admin / Power Admin)"),
@@ -1317,6 +1447,10 @@ def manage_normal_admin(token, actor, target, owner_mode=False):
                 perform_device_action(token, fresh, actor, key, choice)
             elif choice == "settings":
                 edit_normal_admin_settings(token, fresh, actor, key)
+            elif choice == "rename":
+                renamed = rename_account(token, fresh, actor, key)
+                if renamed is not None:
+                    target = renamed
             elif choice == "parent" and owner_mode:
                 change_admin_parent(token, fresh, key)
             elif choice == "role" and owner_mode:
@@ -1342,7 +1476,7 @@ def manage_power_admin(token, target):
                                record["expiry"], len(children),
                                "Unlimited" if record.get("max_admins") is None else record.get("max_admins")),
                            [("view", "View Child Admins"), ("edit", "Edit Power Admin Expiry / Admin Limit"),
-                            ("manage_child", "Manage a Child Admin"), ("role", "Change Role to Normal Admin"),
+                            ("manage_child", "Manage a Child Admin"), ("rename", "Rename Power Admin"), ("role", "Change Role to Normal Admin"),
                             ("delete", "Delete Power Admin + Child Admins"), ("back", "Back")])
         if choice in (None, "back"):
             return
@@ -1359,6 +1493,10 @@ def manage_power_admin(token, target):
                     show_message("Child Admins — " + key, "\n".join(lines))
             elif choice == "edit":
                 edit_power_admin_settings(token, fresh, key)
+            elif choice == "rename":
+                renamed = rename_account(token, fresh, OWNER_USERNAME, key)
+                if renamed is not None:
+                    target = renamed
             elif choice == "manage_child":
                 if not children:
                     show_message("Child Admins", "No child Admins to manage.")
@@ -1368,7 +1506,7 @@ def manage_power_admin(token, target):
                                          len(fresh["admins"][name]["devices"]), fresh["admins"][name]["max_devices"],
                                          fresh["admins"][name]["expiry"])) for name in children])
                 if selected is not None:
-                    manage_normal_admin(token, key, selected, owner_mode=False)
+                    manage_normal_admin(token, OWNER_USERNAME, selected, owner_mode=True)
             elif choice == "role":
                 change_account_role(token, fresh, key)
                 return
@@ -1389,13 +1527,16 @@ def owner_dashboard(token):
                            "Owner: {} | Power Admins: {} | Normal Admins: {}".format(
                                OWNER_USERNAME, power_count, normal_count),
                            [("add_power", "Create Power Admin"), ("add_admin", "Create Normal Admin"),
-                            ("manage", "View / Manage All Accounts"), ("refresh", "Refresh GitHub Data"),
+                            ("manage", "View / Manage All Accounts"), ("rename_owner", "Rename Super Admin"), ("refresh", "Refresh GitHub Data"),
                             ("exit", "Exit")])
         if choice in (None, "exit"):
             return
         try:
             if choice == "refresh":
                 show_message("Refreshed", "GitHub data refreshed.")
+            elif choice == "rename_owner":
+                if rename_owner(token, snapshot):
+                    return
             elif choice == "add_power":
                 add_power_admin(token, snapshot)
             elif choice == "add_admin":
@@ -1488,6 +1629,8 @@ def normal_admin_dashboard(token, username):
 
 
 def main():
+    global OWNER_USERNAME
+    OWNER_USERNAME = None
     print("NexaAura Hierarchical Admin GUI starting...")
     credentials = show_form(
         "NexaAura Admin Login",
