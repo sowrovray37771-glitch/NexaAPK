@@ -21,7 +21,7 @@ ADMIN_ROLE = "admin"
 # Master Trial: checked before any Android ID lookup.
 # Keep MASTER_KEY and MASTER_EXPIRY as the global trial settings.
 MASTER_KEY = "PREYONKORNEXATRIAL"
-MASTER_EXPIRY = "2026-12-20 11:59 PM"
+MASTER_EXPIRY = "2026-12-30 11:59 PM"
 
 # Demo hierarchy: 5 Power Admins, 10 child Admins, 5 direct Admins, 30 demo devices.
 # Add more records to ADMINS as needed. max_admins=None means unlimited child Admins.
