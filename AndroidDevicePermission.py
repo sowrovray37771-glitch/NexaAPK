@@ -13,6 +13,8 @@ LOCK_API_VERSION = 1
 
 # === BEGIN MANAGED DATA ===
 OWNER_USERNAME = 'NexaBrowser'
+OWNER_ID = 'owner-root'
+ADMIN_SCHEMA_VERSION = 2
 POWER_ADMIN_ROLE = "power_admin"
 ADMIN_ROLE = "admin"
 
@@ -23,14 +25,18 @@ MASTER_EXPIRY = "2026-12-20 11:59 PM"
 
 # Demo hierarchy: 5 Power Admins, 10 child Admins, 5 direct Admins, 30 demo devices.
 # Add more records to ADMINS as needed. max_admins=None means unlimited child Admins.
+# Rename the dictionary key to change a username; keep account_id and parent_id unchanged.
+# parent is a display label only. To reassign an Admin, use the GUI or change parent_id.
 ADMINS = {'Shakilsms': {'role': 'power_admin',
-           'parent': 'NexaBrowser',
-           'expiry': '2026-12-27 15:30',
-           'max_admins': None,
-           'max_devices': 0,
-           'devices': []},
+               'parent': 'NexaBrowser',
+               'expiry': '2026-12-27 15:30',
+               'max_admins': None,
+               'max_devices': 0,
+               'devices': [],
+               'account_id': 'acct_f9ae534b18144c7fa6a258e3884c0679',
+               'parent_id': 'owner-root'},
  'sakil_admin01': {'role': 'admin',
-                   'parent': 'Sakil',
+                   'parent': 'Shakilsms',
                    'expiry': '2026-12-27 15:30',
                    'max_devices': 2,
                    'devices': [{'device_id': 'DEMO000000000001',
@@ -40,9 +46,11 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                {'device_id': 'DEMO000000000002',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Sakil Demo Device 2'}]},
+                                'name': 'Sakil Demo Device 2'}],
+                   'account_id': 'acct_2eb818bcbfd348ffb2d5962e72ceeb0f',
+                   'parent_id': 'acct_f9ae534b18144c7fa6a258e3884c0679'},
  'sakil_admin02': {'role': 'admin',
-                   'parent': 'Sakil',
+                   'parent': 'Shakilsms',
                    'expiry': '2026-12-27 15:30',
                    'max_devices': 2,
                    'devices': [{'device_id': 'DEMO000000000003',
@@ -52,13 +60,17 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                {'device_id': 'DEMO000000000004',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Sakil Demo Device 2'}]},
+                                'name': 'Sakil Demo Device 2'}],
+                   'account_id': 'acct_73a9f5782c1244638c56a28b9ea7e60b',
+                   'parent_id': 'acct_f9ae534b18144c7fa6a258e3884c0679'},
  'Rafi': {'role': 'power_admin',
           'parent': 'NexaBrowser',
           'expiry': '2026-12-27 15:30',
           'max_admins': None,
           'max_devices': 0,
-          'devices': []},
+          'devices': [],
+          'account_id': 'acct_967ed90e59bf490a974bb0b4df831065',
+          'parent_id': 'owner-root'},
  'rafi_admin01': {'role': 'admin',
                   'parent': 'Rafi',
                   'expiry': '2026-12-27 15:30',
@@ -70,7 +82,9 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                               {'device_id': 'DEMO000000000006',
                                'date': '2027-01-15',
                                'time': '14:00',
-                               'name': 'Rafi Demo Device 2'}]},
+                               'name': 'Rafi Demo Device 2'}],
+                  'account_id': 'acct_5d4804d41f6b449a97880fcf8e551159',
+                  'parent_id': 'acct_967ed90e59bf490a974bb0b4df831065'},
  'rafi_admin02': {'role': 'admin',
                   'parent': 'Rafi',
                   'expiry': '2026-12-27 15:30',
@@ -82,13 +96,17 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                               {'device_id': 'DEMO000000000008',
                                'date': '2027-01-15',
                                'time': '14:00',
-                               'name': 'Rafi Demo Device 2'}]},
+                               'name': 'Rafi Demo Device 2'}],
+                  'account_id': 'acct_205b427204f449e48c2f89c4d46314d6',
+                  'parent_id': 'acct_967ed90e59bf490a974bb0b4df831065'},
  'Nabil': {'role': 'power_admin',
            'parent': 'NexaBrowser',
            'expiry': '2026-12-27 15:30',
            'max_admins': None,
            'max_devices': 0,
-           'devices': []},
+           'devices': [],
+           'account_id': 'acct_52cae7e366074d63b5241a83987aa139',
+           'parent_id': 'owner-root'},
  'nabil_admin01': {'role': 'admin',
                    'parent': 'Nabil',
                    'expiry': '2026-12-27 15:30',
@@ -100,7 +118,9 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                {'device_id': 'DEMO000000000010',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Nabil Demo Device 2'}]},
+                                'name': 'Nabil Demo Device 2'}],
+                   'account_id': 'acct_a0111ad2fb084eb39ad9d95a786d9944',
+                   'parent_id': 'acct_52cae7e366074d63b5241a83987aa139'},
  'nabil_admin02': {'role': 'admin',
                    'parent': 'Nabil',
                    'expiry': '2026-12-27 15:30',
@@ -112,13 +132,17 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                {'device_id': 'DEMO000000000012',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Nabil Demo Device 2'}]},
+                                'name': 'Nabil Demo Device 2'}],
+                   'account_id': 'acct_72d7849999a34263ab4119c0da487f63',
+                   'parent_id': 'acct_52cae7e366074d63b5241a83987aa139'},
  'Fahim': {'role': 'power_admin',
            'parent': 'NexaBrowser',
            'expiry': '2026-12-27 15:30',
            'max_admins': None,
            'max_devices': 0,
-           'devices': []},
+           'devices': [],
+           'account_id': 'acct_e9ce278684b844328c8b5b3b31f780b5',
+           'parent_id': 'owner-root'},
  'fahim_admin01': {'role': 'admin',
                    'parent': 'Fahim',
                    'expiry': '2026-12-27 15:30',
@@ -130,7 +154,9 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                {'device_id': 'DEMO000000000014',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Fahim Demo Device 2'}]},
+                                'name': 'Fahim Demo Device 2'}],
+                   'account_id': 'acct_45c2e8edc74a4acb965fda33bf53715a',
+                   'parent_id': 'acct_e9ce278684b844328c8b5b3b31f780b5'},
  'fahim_admin02': {'role': 'admin',
                    'parent': 'Fahim',
                    'expiry': '2026-12-27 15:30',
@@ -142,13 +168,17 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                {'device_id': 'DEMO000000000016',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Fahim Demo Device 2'}]},
+                                'name': 'Fahim Demo Device 2'}],
+                   'account_id': 'acct_ea13cd615f62481dafb5394b9781ad20',
+                   'parent_id': 'acct_e9ce278684b844328c8b5b3b31f780b5'},
  'Imran': {'role': 'power_admin',
            'parent': 'NexaBrowser',
            'expiry': '2026-12-27 15:30',
            'max_admins': None,
            'max_devices': 0,
-           'devices': []},
+           'devices': [],
+           'account_id': 'acct_91680f7f3b2940f99faaf5c13b678d0b',
+           'parent_id': 'owner-root'},
  'imran_admin01': {'role': 'admin',
                    'parent': 'Imran',
                    'expiry': '2026-12-27 15:30',
@@ -160,7 +190,9 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                {'device_id': 'DEMO000000000018',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Imran Demo Device 2'}]},
+                                'name': 'Imran Demo Device 2'}],
+                   'account_id': 'acct_68065e114cca425dab2ce5c888acb51a',
+                   'parent_id': 'acct_91680f7f3b2940f99faaf5c13b678d0b'},
  'imran_admin02': {'role': 'admin',
                    'parent': 'Imran',
                    'expiry': '2026-12-27 15:30',
@@ -172,7 +204,9 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                {'device_id': 'DEMO000000000020',
                                 'date': '2027-01-15',
                                 'time': '14:00',
-                                'name': 'Imran Demo Device 2'}]},
+                                'name': 'Imran Demo Device 2'}],
+                   'account_id': 'acct_5be1954d320d400391e4e87c83919918',
+                   'parent_id': 'acct_91680f7f3b2940f99faaf5c13b678d0b'},
  'sowrov01': {'role': 'admin',
               'parent': 'NexaBrowser',
               'expiry': '2026-12-27 15:30',
@@ -180,7 +214,9 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
               'devices': [{'device_id': '410728cb4351e78c',
                            'date': '2027-01-15',
                            'time': '14:00',
-                           'name': 'AdminSowrov'}]},
+                           'name': 'AdminSowrov'}],
+              'account_id': 'acct_0e641fb71a554d7c830fbd76e0f92e70',
+              'parent_id': 'owner-root'},
  'direct_admin02': {'role': 'admin',
                     'parent': 'NexaBrowser',
                     'expiry': '2026-12-27 15:30',
@@ -192,7 +228,9 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                 {'device_id': 'DEMO000000000024',
                                  'date': '2027-01-15',
                                  'time': '14:00',
-                                 'name': 'Direct Admin 2 Demo Device 2'}]},
+                                 'name': 'Direct Admin 2 Demo Device 2'}],
+                    'account_id': 'acct_d24cee14609643329a4d9a36bc7579e7',
+                    'parent_id': 'owner-root'},
  'direct_admin03': {'role': 'admin',
                     'parent': 'NexaBrowser',
                     'expiry': '2026-12-27 15:30',
@@ -204,7 +242,9 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                 {'device_id': 'DEMO000000000026',
                                  'date': '2027-01-15',
                                  'time': '14:00',
-                                 'name': 'Direct Admin 3 Demo Device 2'}]},
+                                 'name': 'Direct Admin 3 Demo Device 2'}],
+                    'account_id': 'acct_bca96319578843b4ba7cee8c0e6928ed',
+                    'parent_id': 'owner-root'},
  'direct_admin04': {'role': 'admin',
                     'parent': 'NexaBrowser',
                     'expiry': '2026-12-27 15:30',
@@ -216,7 +256,9 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                 {'device_id': 'DEMO000000000028',
                                  'date': '2027-01-15',
                                  'time': '14:00',
-                                 'name': 'Direct Admin 4 Demo Device 2'}]},
+                                 'name': 'Direct Admin 4 Demo Device 2'}],
+                    'account_id': 'acct_9ad1888d2260477ab59b8b1aecedbdd4',
+                    'parent_id': 'owner-root'},
  'direct_admin05': {'role': 'admin',
                     'parent': 'NexaBrowser',
                     'expiry': '2026-12-27 15:30',
@@ -228,12 +270,16 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                                 {'device_id': 'DEMO000000000030',
                                  'date': '2027-01-15',
                                  'time': '14:00',
-                                 'name': 'Direct Admin 5 Demo Device 2'}]},
+                                 'name': 'Direct Admin 5 Demo Device 2'}],
+                    'account_id': 'acct_eb13f0b699cd42b180bd2d8761e4460f',
+                    'parent_id': 'owner-root'},
  'shuvo': {'role': 'admin',
-           'parent': 'Sakil',
+           'parent': 'Shakilsms',
            'expiry': '2027-01-16 23:59',
            'max_devices': 10,
-           'devices': []}}
+           'devices': [],
+           'account_id': 'acct_af6f256b0f6a4dceaee5c0ec1c72b1c4',
+           'parent_id': 'acct_f9ae534b18144c7fa6a258e3884c0679'}}
 # === END MANAGED DATA ===
 
 CHANNEL_URL = "https://t.me/auranumberbot"
@@ -444,14 +490,19 @@ def get_device_expiry(device):
 
 
 def is_valid_admin_parent(admin_name, admin):
-    """Only the owner or a Power Admin may be the parent of a normal Admin."""
-    parent = str(admin.get("parent", OWNER_USERNAME)).strip()
-    if parent.lower() == OWNER_USERNAME.lower():
-        return True
-    parent_record = ADMINS.get(parent)
-    if not isinstance(parent_record, dict):
+    """Resolve parent by permanent ID, never by the mutable display username."""
+    account_id = admin.get("account_id")
+    parent_id = admin.get("parent_id")
+    if not isinstance(account_id, str) or not account_id or account_id == OWNER_ID:
         return False
-    return str(parent_record.get("role", "")).strip().lower() == POWER_ADMIN_ROLE
+    if sum(1 for r in ADMINS.values() if isinstance(r, dict) and r.get("account_id") == account_id) != 1:
+        return False
+    if parent_id == OWNER_ID:
+        return True
+    parents = [r for r in ADMINS.values() if isinstance(r, dict) and r.get("account_id") == parent_id]
+    return (len(parents) == 1 and parent_id != account_id
+            and str(parents[0].get("role", "")).strip().lower() == POWER_ADMIN_ROLE
+            and parents[0].get("parent_id") == OWNER_ID)
 
 
 def find_device_records(android_id):
@@ -482,41 +533,47 @@ def find_device_records(android_id):
 
 
 def validate_admin_hierarchy():
-    """Raise ValueError for malformed roles, parents, limits, or device IDs."""
-    seen_device_ids = set()
+    """Validate stable account IDs, hierarchy and per-admin device limits."""
+    if not isinstance(OWNER_USERNAME, str) or not OWNER_USERNAME.strip():
+        raise ValueError("Invalid owner username.")
+    seen_ids = {OWNER_ID}
+    seen_names = {OWNER_USERNAME.casefold()}
     for username, record in ADMINS.items():
         if not isinstance(username, str) or not username.strip() or not isinstance(record, dict):
             raise ValueError("Invalid Admin record.")
-        role = str(record.get("role", ADMIN_ROLE)).strip().lower()
-        parent = str(record.get("parent", OWNER_USERNAME)).strip()
+        name = username.strip().casefold()
+        aid = record.get("account_id")
+        if name in seen_names or not isinstance(aid, str) or not aid or aid in seen_ids:
+            raise ValueError("Duplicate or invalid account: {}".format(username))
+        seen_names.add(name)
+        seen_ids.add(aid)
+        parse_expiry_datetime(record.get("expiry", ""))
+        role = str(record.get("role", "")).strip().lower()
+        devices = record.get("devices", [])
         if role == POWER_ADMIN_ROLE:
-            if parent.lower() != OWNER_USERNAME.lower():
-                raise ValueError("Power Admin must belong directly to the owner: {}".format(username))
-            if not isinstance(record.get("devices", []), list):
-                raise ValueError("Invalid Power Admin device list: {}".format(username))
             limit = record.get("max_admins")
-            if limit is not None and (type(limit) is not int or limit < 0):
-                raise ValueError("Invalid Power Admin limit: {}".format(username))
+            if record.get("parent_id") != OWNER_ID or devices or not isinstance(devices, list):
+                raise ValueError("Invalid Power Admin: {}".format(username))
+            if limit is not None and (type(limit) is not int or limit < 0 or sum(
+                    isinstance(r, dict) and r.get("parent_id") == aid for r in ADMINS.values()) > limit):
+                raise ValueError("Invalid child Admin limit: {}".format(username))
         elif role in (ADMIN_ROLE, "normal_admin"):
-            if parent.lower() != OWNER_USERNAME.lower():
-                parent_record = ADMINS.get(parent)
-                if not isinstance(parent_record, dict) or str(parent_record.get("role", "")).lower() != POWER_ADMIN_ROLE:
-                    raise ValueError("Normal Admin has an invalid Power Admin parent: {}".format(username))
+            if not is_valid_admin_parent(username, record):
+                raise ValueError("Invalid Admin parent: {}".format(username))
             limit = record.get("max_devices")
-            devices = record.get("devices", [])
             if type(limit) is not int or limit < 0 or not isinstance(devices, list) or len(devices) > limit:
                 raise ValueError("Invalid device limit/list: {}".format(username))
+            seen_devices = set()
             for device in devices:
                 if not isinstance(device, dict):
-                    raise ValueError("Invalid device entry: {}".format(username))
-                device_id = str(device.get("device_id", "")).strip().lower()
-                if not device_id:
-                    raise ValueError("Empty device ID: {}".format(username))
-                if device_id in seen_device_ids:
-                    raise ValueError("Duplicate device ID: {}".format(device_id))
-                seen_device_ids.add(device_id)
+                    raise ValueError("Invalid device: {}".format(username))
+                did = str(device.get("device_id", "")).strip().casefold()
+                if not did or did in seen_devices:
+                    raise ValueError("Empty or duplicate device within Admin: {}".format(username))
+                seen_devices.add(did)
+                get_device_expiry(device)
         else:
-            raise ValueError("Unknown Admin role for {}: {}".format(username, role))
+            raise ValueError("Unknown role: {}".format(username))
     return True
 
 
