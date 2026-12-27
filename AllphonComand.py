@@ -17,7 +17,7 @@ MENU_CONFIG = {
         "Hmail-M2": "",
         "5 Digit-M1": "https://raw.githubusercontent.com/sowrovray37771-glitch/NexaAPK/refs/heads/main/NBphonM1.py",
         "Number-M2": "",
-        "PC Clone": "",
+        "PC Clone M2": "https://raw.githubusercontent.com/sowrovray37771-glitch/NexaAPK/refs/heads/main/PC-clone-phon-M2.py",
         "Fresh-N": "https://raw.githubusercontent.com/sowrovray37771-glitch/NexaAPK/refs/heads/main/NumberCheck.py",
     },
     "I Method": {
