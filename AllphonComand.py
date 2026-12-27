@@ -30,7 +30,7 @@ MENU_CONFIG = {
     "Others": {
         "graph reader": "https://raw.githubusercontent.com/sowrovray37771-glitch/NexaAPK/refs/heads/main/Graphreader.py",
         "Admin Access": "https://raw.githubusercontent.com/sowrovray37771-glitch/NexaAPK/refs/heads/main/adminpermission.py",
-        "B": "",
+        "DIP AI": "https://raw.githubusercontent.com/sowrovray37771-glitch/NexaAPK/refs/heads/main/Dip_AI_Scan.py",
         "C": "",
     },
 }
