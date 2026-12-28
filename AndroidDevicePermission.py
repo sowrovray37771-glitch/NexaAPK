@@ -29,8 +29,8 @@ MASTER_EXPIRY = "2026-12-24 11:59 PM"
 # parent is a display label only. To reassign an Admin, use the GUI or change parent_id.
 ADMINS = {'Shakilsms': {'role': 'power_admin',
                'parent': 'NexaBrowser',
-               'expiry': '2026-12-27 15:30',
-               'max_admins': None,
+               'expiry': '2027-01-15 15:30',
+               'max_admins': 5,
                'max_devices': 0,
                'devices': [],
                'account_id': 'acct_f9ae534b18144c7fa6a258e3884c0679',
