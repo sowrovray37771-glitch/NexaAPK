@@ -379,7 +379,11 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                           {'device_id': 'bbd25e0ad5d7c82c',
                            'date': '2027-01-04',
                            'time': '12:00',
-                           'name': 'Sk'}]}}
+                           'name': 'Sk'},
+                          {'device_id': '31f11cb9b3c3e8b8',
+                           'date': '2027-01-04',
+                           'time': '12:00',
+                           'name': 'Romzan'}]}}
 # === END MANAGED DATA ===
 
 CHANNEL_URL = "https://t.me/auranumberbot"
