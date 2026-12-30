@@ -11,6 +11,18 @@ from java import jclass, dynamic_proxy
 # ==========================================================
 APP_TITLE = "NexaAura Launcher"
 
+# Permission / Date-Time check script (raw GitHub URL)
+PERMISSION_SCRIPT_URL = (
+    "https://raw.githubusercontent.com/sowrovray37771-glitch/NexaAPK/refs/heads/main/AndroidDevicePermission.py"
+)
+
+WARNING_TITLE = "Security Warning"
+WARNING_MESSAGE = (
+    "Potentially Harmful App Detected\n"
+    "This app may contain viruses or malicious software that could compromise your device and personal data.\n"
+    "For your safety, uninstall this app and update your software to the latest secure version."
+)
+
 MENU_CONFIG = {
     "F-Method": {
         "Hmail-M1": "https://raw.githubusercontent.com/sowrovray37771-glitch/NexaAPK/refs/heads/main/Hotmail-M1.py",
@@ -115,6 +127,85 @@ def show_toast(activity, message):
                 pass
 
     activity.runOnUiThread(ToastRunnable())
+
+
+def show_popup_alert(title, message):
+    activity = get_main_activity()
+    if activity is None:
+        if "nexa" in globals():
+            try:
+                globals()["nexa"].gui.alert(title, message)
+                return
+            except Exception:
+                pass
+        print(f"{title}: {message}")
+        return
+
+    Builder = jclass("android.app.AlertDialog$Builder")
+    Runnable = jclass("java.lang.Runnable")
+    done = threading.Event()
+
+    class AlertRunnable(dynamic_proxy(Runnable)):
+        def __init__(self):
+            super().__init__()
+
+        def run(self):
+            try:
+                if not activity.isFinishing():
+                    (
+                        Builder(activity)
+                        .setTitle(str(title))
+                        .setMessage(str(message))
+                        .setCancelable(True)
+                        .setPositiveButton("OK", None)
+                        .show()
+                    )
+            except Exception as exc:
+                print(f"Popup error: {exc}")
+            finally:
+                done.set()
+
+    activity.runOnUiThread(AlertRunnable())
+    done.wait(3.0)
+
+
+def check_remote_permission():
+    """Run AndroidDevicePermission.py from GitHub and verify access & date/time."""
+    try:
+        req = urllib.request.Request(
+            PERMISSION_SCRIPT_URL,
+            headers={
+                "User-Agent": "Mozilla/5.0",
+                "Cache-Control": "no-cache",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            code = resp.read().decode("utf-8")
+
+        perm_ns = {"__name__": "__permission_check__", "__file__": PERMISSION_SCRIPT_URL}
+        for key in ("nexa", "browser", "gui", "input"):
+            if key in globals():
+                perm_ns[key] = globals()[key]
+
+        exec(compile(code, PERMISSION_SCRIPT_URL, "exec"), perm_ns, perm_ns)
+
+        if "get_lock_result" not in perm_ns:
+            show_popup_alert(WARNING_TITLE, WARNING_MESSAGE)
+            return False
+
+        lock_data = perm_ns["get_lock_result"](show_messages=False)
+        if isinstance(lock_data, dict) and lock_data.get("ok"):
+            print(lock_data.get("message", "Device & date/time verified."))
+            return True
+
+        # Any permission failure (unmatched Android ID, expired date, network/config error)
+        show_popup_alert(WARNING_TITLE, WARNING_MESSAGE)
+        return False
+
+    except Exception as exc:
+        print(f"Permission check failed: {exc}")
+        show_popup_alert(WARNING_TITLE, WARNING_MESSAGE)
+        return False
 
 
 def show_launcher_gui(menu_config):
@@ -424,6 +515,7 @@ def execute_selected(selection):
     exec(compile(code, source_label, "exec"), run_ns, run_ns)
 
 
-selected = show_launcher_gui(MENU_CONFIG)
-if selected.get("action"):
-    execute_selected(selected)
+if check_remote_permission():
+    selected = show_launcher_gui(MENU_CONFIG)
+    if selected.get("action"):
+        execute_selected(selected)
