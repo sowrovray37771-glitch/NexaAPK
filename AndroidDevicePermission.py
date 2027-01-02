@@ -671,7 +671,14 @@ ADMINS = {'Shakilsms': {'role': 'power_admin',
                 'parent': 'NexaBrowser',
                 'expiry': '2027-01-10 00:59',
                 'max_devices': 20,
-                'devices': []}}
+                'devices': []},
+ 'anukul01': {'account_id': 'acct_05a83243dc9d41f0ab8df9c68c7b66d5',
+              'parent_id': 'owner-root',
+              'role': 'admin',
+              'parent': 'NexaBrowser',
+              'expiry': '2027-01-31 23:59',
+              'max_devices': 20,
+              'devices': []}}
 # === END MANAGED DATA ===
 
 CHANNEL_URL = "https://t.me/auranumberbot"
